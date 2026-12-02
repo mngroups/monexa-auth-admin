@@ -37,3 +37,23 @@ export function validateLogo(file: { type: string; size: number }): string | nul
   if (file.size > LOGO_MAX_BYTES) return LOGO_SIZE_ERROR;
   return null;
 }
+
+const formatLimit = (bytes: number): string =>
+  bytes >= 1_048_576
+    ? `${(bytes / 1_048_576).toLocaleString("id-ID")} MB`
+    : `${Math.round(bytes / 1024)} KB`;
+
+/**
+ * Like `validateLogo`, for any image slot: PNG/JPEG/WebP up to `maxBytes`.
+ * `noun` is the slot's name in the message ("logo", "gambar pratinjau").
+ */
+export function validateImage(
+  file: { type: string; size: number },
+  { maxBytes, noun }: { maxBytes: number; noun: string }
+): string | null {
+  const label = noun.charAt(0).toUpperCase() + noun.slice(1);
+  if (!(LOGO_TYPES as readonly string[]).includes(file.type))
+    return `${label} harus berupa PNG, JPG, atau WebP.`;
+  if (file.size > maxBytes) return `Ukuran ${noun} maksimal ${formatLimit(maxBytes)}.`;
+  return null;
+}

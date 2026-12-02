@@ -10,15 +10,17 @@ import { OneTimeSecretModal } from "@/features/admin-shared/components/one-time-
 
 import { useApp, useRotateSecret, useSetAppActive } from "../hooks/use-apps";
 import { ADMIN_CLIENT_ID } from "../schema";
+import { LoginBrandingTab } from "./login-branding-tab";
 import { PermissionsTab } from "./permissions-tab";
 import { RolesTab } from "./roles-tab";
 import { SettingsTab } from "./settings-tab";
 
-type Tab = "settings" | "permissions" | "roles";
+type Tab = "settings" | "permissions" | "roles" | "login";
 const TABS = [
   { key: "settings", label: "Pengaturan" },
   { key: "permissions", label: "Permission" },
   { key: "roles", label: "Role" },
+  { key: "login", label: "Tampilan login" },
 ] as const;
 
 export function AppDetailPage({ id }: { id: string }) {
@@ -93,6 +95,7 @@ export function AppDetailPage({ id }: { id: string }) {
       {tab === "settings" && <SettingsTab app={data} />}
       {tab === "permissions" && <PermissionsTab appId={id} />}
       {tab === "roles" && <RolesTab appId={id} />}
+      {tab === "login" && <LoginBrandingTab app={data} />}
 
       <ConfirmActionModal
         open={rotating}

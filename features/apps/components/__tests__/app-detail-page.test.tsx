@@ -27,6 +27,8 @@ const actions = vi.hoisted(() => ({
   setRolePermissionsAction: vi.fn(),
 }));
 vi.mock("../../actions/apps.actions", () => actions);
+const brandingActions = vi.hoisted(() => ({ getAppBrandingAction: vi.fn() }));
+vi.mock("../../actions/app-branding.actions", () => brandingActions);
 
 const { AppDetailPage } = await import("../app-detail-page");
 
@@ -97,6 +99,25 @@ describe("AppDetailPage", () => {
     expect(screen.getByLabelText("Redirect URI (satu per baris)")).toHaveValue("https://b.id/cb");
     expect(screen.getByLabelText("Masa berlaku access token (detik)")).toHaveValue("900");
     expect(actions.getAppAction).toHaveBeenCalledWith("a1");
+  });
+
+  it("opens the Tampilan login tab", async () => {
+    brandingActions.getAppBrandingAction.mockResolvedValue(
+      ok({
+        headline: null,
+        body: null,
+        colorFrom: null,
+        colorTo: null,
+        logoUrl: null,
+        previewUrl: null,
+        hasLogo: false,
+        hasPreview: false,
+      })
+    );
+    renderPage();
+    await openTab("Tampilan login");
+    expect(await screen.findByTestId("login-showcase-preview")).toBeInTheDocument();
+    expect(brandingActions.getAppBrandingAction).toHaveBeenCalledWith("a1", "billing");
   });
 
   it("shows the load error", async () => {
