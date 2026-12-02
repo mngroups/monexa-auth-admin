@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, FloatingInput, FloatingTextarea, Form, Skeleton, StatusLabel } from "@mono/ui";
-import { getErrorMessage } from "@mono/utils";
+import { cn, getErrorMessage } from "@mono/utils";
 import { useEffect } from "react";
 import { type Control, useForm, useWatch } from "react-hook-form";
 
@@ -26,6 +26,7 @@ import {
   brandingToFormValues,
   DEFAULT_COLOR_FROM,
   DEFAULT_COLOR_TO,
+  EMPTY_BRANDING_FORM,
   HEADLINE_MAX,
   HEX_COLOR,
   toBrandingInput,
@@ -102,10 +103,16 @@ function Editor({ app, branding }: { app: App; branding: AppBranding }) {
   });
   const { isValid, isDirty } = form.formState;
 
-  // Re-sync after a save refetches the branding.
+  // Re-sync only when the saved text/colours change (an image upload refetches the
+  // same values) and never over the admin's unsaved edits.
+  const savedKey = JSON.stringify(brandingToFormValues(branding));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the saved values, not the object identity
   useEffect(() => {
-    form.reset(brandingToFormValues(branding));
-  }, [branding, form]);
+    const saved = brandingToFormValues(branding);
+    const sameAsForm =
+      JSON.stringify(toBrandingInput(form.getValues())) === JSON.stringify(toBrandingInput(saved));
+    if (!form.formState.isDirty || sameAsForm) form.reset(saved);
+  }, [savedKey]);
 
   const live = useWatch({ control: form.control });
   const submit = form.handleSubmit((values) => update.mutate(toBrandingInput(values)));
@@ -117,7 +124,8 @@ function Editor({ app, branding }: { app: App; branding: AppBranding }) {
   // The real page lives on the app's own origin; without a redirect URI there is nothing to open.
   const loginUrl = (() => {
     try {
-      return new URL(app.redirectUris[0] ?? "").origin;
+      const url = new URL(app.redirectUris[0] ?? "");
+      return url.protocol === "http:" || url.protocol === "https:" ? url.origin : null;
     } catch {
       return null;
     }
@@ -127,7 +135,7 @@ function Editor({ app, branding }: { app: App; branding: AppBranding }) {
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-4">
         <Form {...form}>
-          <form onSubmit={submit} className={`${CARD} space-y-4`} noValidate>
+          <form onSubmit={submit} className={cn(CARD, "space-y-4")} noValidate>
             <div>
               <FloatingInput control={form.control} name="headline" label="Judul" />
               <Counter control={form.control} name="headline" max={HEADLINE_MAX} />
@@ -162,7 +170,10 @@ function Editor({ app, branding }: { app: App; branding: AppBranding }) {
                 variant="outline"
                 disabled={!hasText || update.isPending}
                 onClick={() =>
-                  update.mutate({ headline: null, body: null, colorFrom: null, colorTo: null })
+                  update.mutate(
+                    { headline: null, body: null, colorFrom: null, colorTo: null },
+                    { onSuccess: () => form.reset(EMPTY_BRANDING_FORM) }
+                  )
                 }
               >
                 Kembalikan ke default
@@ -174,7 +185,7 @@ function Editor({ app, branding }: { app: App; branding: AppBranding }) {
           </form>
         </Form>
 
-        <div className={`${CARD} space-y-6`}>
+        <div className={cn(CARD, "space-y-6")}>
           <div className="space-y-2">
             <h3 className="text-sm font-medium">Logo aplikasi</h3>
             <LogoUploader
@@ -223,7 +234,7 @@ function Editor({ app, branding }: { app: App; branding: AppBranding }) {
       </div>
 
       <div className="space-y-3 lg:sticky lg:top-4 lg:self-start">
-        <div className={`${CARD} space-y-3`}>
+        <div className={cn(CARD, "space-y-3")}>
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-medium">Pratinjau</h3>
             {loginUrl ? (
@@ -239,6 +250,7 @@ function Editor({ app, branding }: { app: App; branding: AppBranding }) {
           </div>
           <LoginShowcasePreview
             values={{
+              appName: app.name,
               headline: live.headline ?? "",
               body: live.body ?? "",
               colorFrom: HEX_COLOR.test(live.colorFrom ?? "") ? (live.colorFrom as string) : "",

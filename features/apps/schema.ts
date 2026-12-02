@@ -4,11 +4,12 @@ import { pageOf } from "@/features/admin-shared/schema";
 /** The admin UI's own OAuth client; the BE and this UI both refuse to deactivate it. */
 export const ADMIN_CLIENT_ID = "monexa-admin";
 
-export const GRANTS = ["password", "authorization_code"] as const;
+export const GRANTS = ["password", "authorization_code", "client_credentials"] as const;
 export type Grant = (typeof GRANTS)[number];
 export const GRANT_LABELS: Record<Grant, string> = {
   password: "Password",
   authorization_code: "Authorization code",
+  client_credentials: "Client credentials (layanan)",
 };
 
 export const appSchema = z.object({
@@ -218,8 +219,8 @@ export const rolePermissionsSchema = z
 
 export const HEADLINE_MAX = 80;
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-export const DEFAULT_COLOR_FROM = "#0f766e";
-export const DEFAULT_COLOR_TO = "#134e4a";
+export const DEFAULT_COLOR_FROM = "#007a91";
+export const DEFAULT_COLOR_TO = "#009cdf";
 export const BODY_MAX = 240;
 export const APP_IMAGE_KINDS = ["logo", "preview"] as const;
 export type AppImageKind = (typeof APP_IMAGE_KINDS)[number];

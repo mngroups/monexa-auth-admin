@@ -51,13 +51,39 @@ describe("LoginBrandingTab", () => {
   it("shows the generic default in the preview and the app's login link", async () => {
     renderWithProviders(<LoginBrandingTab app={app} />);
     expect(await screen.findByTestId("showcase-headline")).toHaveTextContent(
-      "Satu akun untuk semua aplikasi Monexa"
+      "Satu akun untuk semua layanan Monexa."
     );
     expect(screen.getByRole("link", { name: "Lihat halaman login" })).toHaveAttribute(
       "href",
       "https://b.id"
     );
     expect(actions.getAppBrandingAction).toHaveBeenCalledWith("a1", "billing");
+  });
+
+  it("omits the login link for a non-http redirect URI", async () => {
+    renderWithProviders(<LoginBrandingTab app={{ ...app, redirectUris: ["myapp://cb"] }} />);
+    await screen.findByTestId("showcase-headline");
+    expect(screen.queryByRole("link", { name: "Lihat halaman login" })).toBeNull();
+  });
+
+  it("keeps unsaved text when an image upload refetches the branding", async () => {
+    actions.uploadAppImageAction.mockResolvedValue(ok(empty));
+    renderWithProviders(<LoginBrandingTab app={app} />);
+    const headline = await screen.findByRole("textbox", { name: "Judul" });
+    await userEvent.type(headline, "Belum disimpan");
+    const input = screen.getByTestId("app-logo-dropzone-input");
+    const png = new File([new Uint8Array(100)], "logo.png", { type: "image/png" });
+    await userEvent.upload(input, png, { applyAccept: false });
+    const group = screen.getByRole("group", { name: "Logo aplikasi" });
+    const save = (await screen.findAllByRole("button", { name: "Simpan" })).find((b) =>
+      group.contains(b)
+    ) as HTMLElement;
+    actions.getAppBrandingAction.mockClear();
+    await userEvent.click(save);
+    await waitFor(() => expect(actions.getAppBrandingAction).toHaveBeenCalled());
+    await waitFor(() => expect(actions.uploadAppImageAction).toHaveBeenCalled());
+    expect(screen.getByRole("textbox", { name: "Judul" })).toHaveValue("Belum disimpan");
+    expect(screen.getByTestId("showcase-headline")).toHaveTextContent("Belum disimpan");
   });
 
   it("omits the login link when the app has no usable redirect URI", async () => {

@@ -120,6 +120,16 @@ describe("AppDetailPage", () => {
     expect(brandingActions.getAppBrandingAction).toHaveBeenCalledWith("a1", "billing");
   });
 
+  it("loads an app that allows client_credentials and offers it as a grant", async () => {
+    actions.getAppAction.mockResolvedValue(
+      ok({ ...billing, allowedGrants: ["client_credentials"] })
+    );
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "Billing" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Client credentials (layanan)" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Password" })).not.toBeChecked();
+  });
+
   it("shows the load error", async () => {
     actions.getAppAction.mockResolvedValue(fail("Tidak ditemukan"));
     renderPage();

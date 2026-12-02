@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { LoginShowcasePreview } from "../login-showcase-preview";
 
 const base = {
+  appName: "",
   headline: "",
   body: "",
   colorFrom: "",
@@ -17,6 +18,7 @@ describe("LoginShowcasePreview", () => {
     render(
       <LoginShowcasePreview
         values={{
+          appName: "Billing",
           headline: "Halo",
           body: "Dunia",
           colorFrom: "#112233",
@@ -33,14 +35,23 @@ describe("LoginShowcasePreview", () => {
     );
     expect(screen.getByTestId("showcase-preview-frame")).toBeInTheDocument();
     expect(document.querySelectorAll("img")).toHaveLength(2);
+    expect(screen.getByTestId("showcase-app-name")).toHaveTextContent("Billing");
+    expect(screen.queryByTestId("showcase-chips")).toBeNull();
+    expect(screen.getByTestId("login-showcase-preview")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("falls back to the generic Monexa look", () => {
     render(<LoginShowcasePreview values={base} />);
     expect(screen.getByText("Monexa")).toBeInTheDocument();
     expect(screen.getByTestId("showcase-headline")).toHaveTextContent(
-      "Satu akun untuk semua aplikasi Monexa"
+      "Satu akun untuk semua layanan Monexa."
     );
+    expect(
+      screen.getByText("Masuk sekali, buka semua aplikasi yang Anda gunakan.")
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("showcase-mark")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem", { hidden: true })).toHaveLength(3);
+    expect(screen.getByTestId("showcase-foot")).toHaveTextContent("Masuk aman dengan Monexa");
     expect(screen.queryByTestId("showcase-preview-frame")).toBeNull();
   });
 });
