@@ -18,8 +18,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@mono/ui':
-        specifier: ^0.2.2
-        version: 0.2.2(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(d3-scale@4.0.3)(docx-preview@0.4.1)(heic-to@1.6.7)(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pdfjs-dist@6.5.438)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react-markdown@10.1.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(recharts@2.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(remark-gfm@4.0.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        specifier: file:vendor/mono-ui-0.2.3.tgz
+        version: file:vendor/mono-ui-0.2.3.tgz(@mono/hooks@0.2.1(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@mono/utils@0.2.0)(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(d3-scale@4.0.3)(docx-preview@0.4.1)(heic-to@1.6.7)(pdfjs-dist@6.5.438)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react-markdown@10.1.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(recharts@2.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(remark-gfm@4.0.1)
       '@mono/utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -671,6 +671,11 @@ packages:
       next: '>=16'
       react: '>=19'
       zod: ^4.0.0
+    peerDependenciesMeta:
+      next:
+        optional: true
+      react:
+        optional: true
 
   '@mono/hooks@0.2.1':
     resolution: {integrity: sha1-G3tLufVRqIuqKmr8XA++2eRfCSc=, tarball: https://gitlab.com/api/v4/projects/89199810/packages/npm/@mono/hooks/-/@mono/hooks-0.2.1.tgz}
@@ -688,10 +693,13 @@ packages:
       zustand:
         optional: true
 
-  '@mono/ui@0.2.2':
-    resolution: {integrity: sha1-URSJfamjM3ejTOXWGBPLiVHG4Bk=, tarball: https://gitlab.com/api/v4/projects/89199831/packages/npm/@mono/ui/-/@mono/ui-0.2.2.tgz}
+  '@mono/ui@file:vendor/mono-ui-0.2.3.tgz':
+    resolution: {integrity: sha512-UNep8oLsh+0PS/kZMXxThzWgktAFS1d1ltRIIBN0kSEhOjEjHIRb2cqXasej+xefqvzqI+tB8Guhp4b19mR0hw==, tarball: file:vendor/mono-ui-0.2.3.tgz}
+    version: 0.2.3
     engines: {node: '>=24 <25'}
     peerDependencies:
+      '@mono/hooks': ^0.2.1
+      '@mono/utils': ^0.2.0
       '@tanstack/react-query': ^5.0.0
       d3-scale: ^4.0.2
       docx-preview: ^0.4.1
@@ -4209,10 +4217,11 @@ snapshots:
 
   '@mono/auth@0.3.1(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
     dependencies:
-      next: 16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react: 19.3.1
       server-only: 0.0.1
       zod: 4.6.7
+    optionalDependencies:
+      next: 16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
 
   '@mono/hooks@0.2.1(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
     dependencies:
@@ -4223,7 +4232,7 @@ snapshots:
       react-hook-form: 7.92.0(@types/react@19.3.0)(react@19.3.1)
       zustand: 5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
 
-  '@mono/ui@0.2.2(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(d3-scale@4.0.3)(docx-preview@0.4.1)(heic-to@1.6.7)(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pdfjs-dist@6.5.438)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react-markdown@10.1.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(recharts@2.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(remark-gfm@4.0.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
+  '@mono/ui@file:vendor/mono-ui-0.2.3.tgz(@mono/hooks@0.2.1(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))))(@mono/utils@0.2.0)(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(d3-scale@4.0.3)(docx-preview@0.4.1)(heic-to@1.6.7)(pdfjs-dist@6.5.438)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react-markdown@10.1.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(recharts@2.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(remark-gfm@4.0.1)':
     dependencies:
       '@mono/hooks': 0.2.1(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@mono/utils': 0.2.0
@@ -4259,8 +4268,6 @@ snapshots:
       - '@emotion/is-prop-valid'
       - '@types/react'
       - '@types/react-dom'
-      - next
-      - zustand
 
   '@mono/utils@0.2.0':
     dependencies:

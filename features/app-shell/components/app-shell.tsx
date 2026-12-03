@@ -7,10 +7,10 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import type { Org } from "@/features/auth/schema";
-import { APP_NAME, COOKIES } from "@/lib/app-config";
+import { COOKIES } from "@/lib/app-config";
 
 import { MENU_ITEMS } from "../constants/menu-items";
-import { OrgSwitcher } from "./org-switcher";
+import { AppLogo, AppMark, OrgSwitcher } from "./org-switcher";
 
 export function AppShell({
   children,
@@ -40,7 +40,13 @@ export function AppShell({
       bottomNav={bottomNav}
       pathname={pathname}
       linkComponent={Link}
-      brand={<OrgSwitcher org={org} orgCount={orgCount} appName={APP_NAME} />}
+      brand={
+        <div className="flex min-w-0 flex-col items-start gap-3">
+          <AppLogo />
+          <OrgSwitcher org={org} orgCount={orgCount} />
+        </div>
+      }
+      brandMark={<AppMark />}
       user={{ name: userName }}
       onLogout={logout}
       defaultOpen={defaultOpen}
@@ -48,7 +54,9 @@ export function AppShell({
         document.cookie = `${COOKIES.sidebarState}=${open}; path=/; max-age=31536000; samesite=lax`;
       }}
     >
-      <div className="p-4 pb-[calc(1rem+var(--safe-bottom))] md:p-6">{children}</div>
+      <div className="mx-auto w-full max-w-7xl px-4 py-4 pb-[calc(1rem+var(--safe-bottom))] md:px-8 md:py-8 xl:px-12">
+        {children}
+      </div>
     </MonoAppShell>
   );
 }

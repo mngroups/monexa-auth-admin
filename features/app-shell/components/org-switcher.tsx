@@ -10,7 +10,7 @@ import {
 } from "@mono/ui";
 import { cn, getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Building2, Check, ChevronsUpDown } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { listOrgsAction, switchOrgAction } from "@/features/auth/actions/org.actions";
 import type { Org } from "@/features/auth/schema";
@@ -20,29 +20,61 @@ import { toast } from "@/lib/toast";
 export const SWITCHER_ORGS_KEY = ["switcher-orgs"] as const;
 
 /**
- * The shell's brand: the active org (with the app name beneath), and a menu to
- * switch org when the user has more than one. Lives in the AppShell `brand` slot,
- * so desktop sidebar and mobile top bar share it.
+ * The active org as a chip under the logo, and a menu to switch org when the user has more
+ * than one. Lives in the AppShell `brand` slot, so desktop sidebar and mobile top bar share it.
  */
-export function OrgSwitcher({
-  org,
-  orgCount,
-  appName,
-}: {
-  org: Org | null;
-  orgCount: number;
-  appName: string;
-}) {
-  if (!org) return <span className="truncate font-semibold">{appName}</span>;
+export function OrgSwitcher({ org, orgCount }: { org: Org | null; orgCount: number }) {
+  // The logo above already names the app: show only the org.
+  if (!org) return null;
 
   const label = (
-    <span className="flex min-w-0 flex-col text-left leading-tight">
-      <span className="truncate font-semibold">{org.name}</span>
-      <span className="truncate text-xs text-muted-foreground">{appName}</span>
+    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+      <Building2 aria-hidden className="size-3.5 shrink-0" />
+      <span className="truncate">{org.name}</span>
     </span>
   );
   if (orgCount <= 1) return label;
   return <OrgMenu active={org} label={label} />;
+}
+
+/** The Monexa "M" on a brand-gradient tile, as on the sign-in page. */
+export function AppMark({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-8 shrink-0 place-items-center rounded-[10px] bg-linear-to-br from-[#007a91] to-[#009cdf] shadow-sm",
+        className
+      )}
+    >
+      <svg width="18" height="18" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path
+          d="M6 24V9l10 9 10-9v15"
+          stroke="#ffffff"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+/** The sidebar logo: the mark, "Monexa" and the console caption. */
+export function AppLogo() {
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <AppMark className="size-9" />
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="truncate text-lg font-extrabold tracking-tight text-foreground">
+          Monexa
+        </span>
+        <span className="truncate text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+          Admin Console
+        </span>
+      </span>
+    </span>
+  );
 }
 
 function OrgMenu({ active, label }: { active: Org; label: ReactNode }) {
@@ -78,7 +110,7 @@ function OrgMenu({ active, label }: { active: Org; label: ReactNode }) {
         <PlainButton
           type="button"
           disabled={switchOrg.isPending}
-          className="flex w-full min-w-0 items-center gap-2 rounded-md text-left"
+          className="flex w-full min-w-0 items-center gap-1 rounded-full text-left"
         >
           {label}
           <ChevronsUpDown aria-hidden className="ml-auto size-4 shrink-0 opacity-60" />

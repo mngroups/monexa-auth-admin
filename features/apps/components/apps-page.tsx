@@ -14,6 +14,7 @@ import {
   TableSkeleton,
 } from "@mono/ui";
 import { getErrorMessage } from "@mono/utils";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -83,12 +84,17 @@ export function AppsPage() {
   ];
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className="space-y-6">
       <PageHeader
         title="Aplikasi"
         subtitle="Kelola aplikasi OAuth, permission, dan rolenya."
         actions={[
-          { label: "Tambah aplikasi", variant: "primary", onClick: () => openModal("create") },
+          {
+            label: "Tambah aplikasi",
+            variant: "primary",
+            icon: <Plus className="size-4" />,
+            onClick: () => openModal("create"),
+          },
         ]}
       />
       <div className="max-w-sm">
