@@ -153,9 +153,16 @@ export function ActivityPage() {
               setPage(1);
             }}
             placeholder="Rentang tanggal"
-            className="w-full"
+            // Same box as the floating fields beside it: 48px, rounded-xl, label on the left.
+            className="h-12 w-full gap-2.5 rounded-xl border-border px-4 md:w-full [&>span:first-of-type]:flex-1 [&>span:first-of-type]:text-left"
           />
-          <Button type="button" variant="secondary" onClick={reset} disabled={!filtered}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={reset}
+            disabled={!filtered}
+            className="h-12 px-5"
+          >
             Reset filter
           </Button>
         </form>
