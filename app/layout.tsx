@@ -1,6 +1,7 @@
 import { getThemeInitScript } from "@mono/hooks";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { ThemeInitScript } from "@/components/theme-init-script";
 import { APP_NAME } from "@/lib/app-config";
 
 import { Providers } from "./providers";
@@ -22,7 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     <html lang="id" suppressHydrationWarning>
       <head>
         {/* Applies the stored theme before first paint (no light flash for dark-mode users). */}
-        <script dangerouslySetInnerHTML={{ __html: getThemeInitScript() }} />
+        <ThemeInitScript code={getThemeInitScript()} />
       </head>
       <body>
         <Providers>{children}</Providers>

@@ -2,6 +2,7 @@
 
 import { PageHeader, Skeleton, StatusLabel, TabBar } from "@mono/ui";
 import { getErrorMessage } from "@mono/utils";
+import { KeyRound, Power } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -10,15 +11,17 @@ import { OneTimeSecretModal } from "@/features/admin-shared/components/one-time-
 
 import { useApp, useRotateSecret, useSetAppActive } from "../hooks/use-apps";
 import { ADMIN_CLIENT_ID } from "../schema";
+import { LoginBrandingTab } from "./login-branding-tab";
 import { PermissionsTab } from "./permissions-tab";
 import { RolesTab } from "./roles-tab";
 import { SettingsTab } from "./settings-tab";
 
-type Tab = "settings" | "permissions" | "roles";
+type Tab = "settings" | "permissions" | "roles" | "login";
 const TABS = [
   { key: "settings", label: "Pengaturan" },
   { key: "permissions", label: "Permission" },
   { key: "roles", label: "Role" },
+  { key: "login", label: "Tampilan login" },
 ] as const;
 
 export function AppDetailPage({ id }: { id: string }) {
@@ -33,7 +36,7 @@ export function AppDetailPage({ id }: { id: string }) {
 
   if (app.isLoading) {
     return (
-      <div className="space-y-4 p-4 md:p-6" data-testid="app-detail-skeleton">
+      <div className="space-y-6" data-testid="app-detail-skeleton">
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -41,7 +44,7 @@ export function AppDetailPage({ id }: { id: string }) {
   }
   if (app.isError || !app.data) {
     return (
-      <div className="p-4 md:p-6">
+      <div>
         <p role="alert" className="text-sm text-destructive">
           {getErrorMessage(app.error)}
         </p>
@@ -54,7 +57,7 @@ export function AppDetailPage({ id }: { id: string }) {
   const isAdminApp = data.clientId === ADMIN_CLIENT_ID;
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className="space-y-6">
       <PageHeader
         title={data.name}
         subtitle={data.clientId}
@@ -64,6 +67,8 @@ export function AppDetailPage({ id }: { id: string }) {
           {
             label: "Rotasi secret",
             variant: "secondary",
+            icon: <KeyRound className="size-4" />,
+            mobile: "full",
             hidden: isAdminApp,
             onClick: () => setRotating(true),
           },
@@ -71,10 +76,18 @@ export function AppDetailPage({ id }: { id: string }) {
             ? {
                 label: "Nonaktifkan",
                 variant: "secondary",
+                icon: <Power className="size-4" />,
+                mobile: "full",
                 hidden: isAdminApp,
                 onClick: () => setDeactivating(true),
               }
-            : { label: "Aktifkan", variant: "primary", onClick: () => setActive.mutate(true) },
+            : {
+                label: "Aktifkan",
+                variant: "primary",
+                icon: <Power className="size-4" />,
+                mobile: "full",
+                onClick: () => setActive.mutate(true),
+              },
         ]}
       >
         <StatusLabel tone={data.isActive ? "success" : "default"}>
@@ -89,10 +102,18 @@ export function AppDetailPage({ id }: { id: string }) {
         </p>
       )}
 
-      <TabBar items={TABS} active={tab} onChange={setTab} aria-label="Detail aplikasi" />
+      {/* Phones: the four tabs share the width instead of scrolling the last one off-screen. */}
+      <TabBar
+        items={TABS}
+        active={tab}
+        onChange={setTab}
+        aria-label="Detail aplikasi"
+        className="max-md:[&_[role=tab]]:flex-1 max-md:[&_[role=tab]]:px-1.5"
+      />
       {tab === "settings" && <SettingsTab app={data} />}
       {tab === "permissions" && <PermissionsTab appId={id} />}
       {tab === "roles" && <RolesTab appId={id} />}
+      {tab === "login" && <LoginBrandingTab app={data} />}
 
       <ConfirmActionModal
         open={rotating}

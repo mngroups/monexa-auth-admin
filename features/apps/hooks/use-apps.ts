@@ -9,6 +9,12 @@ import type { PageParams } from "@/features/admin-shared/schema";
 import { toast } from "@/lib/toast";
 
 import {
+  getAppBrandingAction,
+  removeAppImageAction,
+  updateAppBrandingAction,
+  uploadAppImageAction,
+} from "../actions/app-branding.actions";
+import {
   addPermissionAction,
   createAppAction,
   createRoleAction,
@@ -24,9 +30,10 @@ import {
   updateAppAction,
   updateRoleAction,
 } from "../actions/apps.actions";
-import type { AppInput, AppUpdateInput } from "../schema";
+import type { AppBrandingInput, AppImageKind, AppInput, AppUpdateInput } from "../schema";
 
 export const APPS_KEY = ["apps"] as const;
+export const APP_BRANDING_KEY = ["app-branding"] as const;
 
 export function useApps(params: PageParams) {
   const orgId = useActiveOrgId();
@@ -169,5 +176,57 @@ export function useSetRolePermissions(appId: string) {
     ...useAppMutationOptions("Permission role disimpan."),
     mutationFn: async (v: { roleId: string; permissions: string[] }) =>
       unwrapServerAction(await setRolePermissionsAction(appId, v.roleId, v.permissions)),
+  });
+}
+
+/** The app's sign-in showcase (text, colours, image URLs). */
+export function useAppBranding(appId: string, clientId: string) {
+  const orgId = useActiveOrgId();
+  return useQuery({
+    queryKey: [...APP_BRANDING_KEY, orgId, appId],
+    queryFn: async () => unwrapServerAction(await getAppBrandingAction(appId, clientId)),
+    staleTime: 0,
+  });
+}
+
+function useAppBrandingMutationOptions(successMessage: string) {
+  const orgId = useActiveOrgId();
+  const queryClient = useQueryClient();
+  return {
+    onSuccess: async () => {
+      toast.success(successMessage);
+      await queryClient.invalidateQueries({ queryKey: [...APP_BRANDING_KEY, orgId] });
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
+  };
+}
+
+export function useUpdateAppBranding(appId: string, clientId: string) {
+  return useMutation({
+    ...useAppBrandingMutationOptions("Tampilan login disimpan."),
+    mutationFn: async (values: AppBrandingInput) =>
+      unwrapServerAction(await updateAppBrandingAction(appId, clientId, values)),
+  });
+}
+
+export function useUploadAppImage(appId: string, clientId: string, kind: AppImageKind) {
+  return useMutation({
+    ...useAppBrandingMutationOptions(
+      kind === "logo" ? "Logo disimpan." : "Gambar pratinjau disimpan."
+    ),
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.set("file", file);
+      return unwrapServerAction(await uploadAppImageAction(appId, clientId, kind, formData));
+    },
+  });
+}
+
+export function useRemoveAppImage(appId: string, clientId: string, kind: AppImageKind) {
+  return useMutation({
+    ...useAppBrandingMutationOptions(
+      kind === "logo" ? "Logo dihapus." : "Gambar pratinjau dihapus."
+    ),
+    mutationFn: async () => unwrapServerAction(await removeAppImageAction(appId, clientId, kind)),
   });
 }

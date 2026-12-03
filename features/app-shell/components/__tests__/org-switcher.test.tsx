@@ -10,7 +10,7 @@ const toastError = vi.fn();
 vi.mock("@/features/auth/actions/org.actions", () => ({ listOrgsAction, switchOrgAction }));
 vi.mock("@/lib/toast", () => ({ toast: { error: toastError } }));
 
-const { OrgSwitcher } = await import("../org-switcher");
+const { AppLogo, OrgSwitcher } = await import("../org-switcher");
 
 const ACTIVE = { id: "o1", name: "PT Maju Jaya" };
 const OTHER = { id: "o2", name: "CV Sinar Abadi" };
@@ -24,23 +24,32 @@ describe("OrgSwitcher", () => {
     vi.stubGlobal("location", { ...window.location, assign });
   });
 
-  it("shows the app name when the token carries no org", () => {
-    renderWithProviders(<OrgSwitcher org={null} orgCount={0} appName="Monexa Admin" />);
-    expect(screen.getByText("Monexa Admin")).toBeInTheDocument();
+  it("renders nothing when the token carries no org (the logo names the app)", () => {
+    renderWithProviders(<OrgSwitcher org={null} orgCount={0} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText(ACTIVE.name)).not.toBeInTheDocument();
+    expect(listOrgsAction).not.toHaveBeenCalled();
+  });
+
+  it("renders the Monexa logo with the console caption", () => {
+    renderWithProviders(<AppLogo />);
+    expect(screen.getByRole("img", { name: "Monexa" })).toHaveAttribute(
+      "src",
+      "/brand/monexa-logo.png"
+    );
+    expect(screen.getByText("Admin Console")).toBeInTheDocument();
   });
 
   it("shows a single org as plain text without loading the list", () => {
-    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={1} appName="Monexa Admin" />);
+    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={1} />);
     expect(screen.getByText("PT Maju Jaya")).toBeInTheDocument();
-    expect(screen.getByText("Monexa Admin")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(listOrgsAction).not.toHaveBeenCalled();
   });
 
   it("lists the orgs on open with a check on the active one", async () => {
     listOrgsAction.mockResolvedValue([ACTIVE, OTHER]);
-    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} appName="Monexa Admin" />);
+    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} />);
     expect(listOrgsAction).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: /PT Maju Jaya/ }));
@@ -54,7 +63,7 @@ describe("OrgSwitcher", () => {
   it("switches and reloads to the landing route", async () => {
     listOrgsAction.mockResolvedValue([ACTIVE, OTHER]);
     switchOrgAction.mockResolvedValue({ ok: true });
-    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} appName="Monexa Admin" />);
+    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} />);
     await userEvent.click(screen.getByRole("button", { name: /PT Maju Jaya/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /CV Sinar Abadi/ }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
@@ -63,7 +72,7 @@ describe("OrgSwitcher", () => {
 
   it("does nothing when the active org is picked again", async () => {
     listOrgsAction.mockResolvedValue([ACTIVE, OTHER]);
-    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} appName="Monexa Admin" />);
+    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} />);
     await userEvent.click(screen.getByRole("button", { name: /PT Maju Jaya/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /PT Maju Jaya/ }));
     expect(switchOrgAction).not.toHaveBeenCalled();
@@ -76,7 +85,7 @@ describe("OrgSwitcher", () => {
       reason: "org_not_eligible",
       message: "Organisasi tidak tersedia",
     });
-    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} appName="Monexa Admin" />);
+    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} />);
     await userEvent.click(screen.getByRole("button", { name: /PT Maju Jaya/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /CV Sinar Abadi/ }));
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("Organisasi tidak tersedia"));
@@ -86,7 +95,7 @@ describe("OrgSwitcher", () => {
   it("toasts when the switch itself fails", async () => {
     listOrgsAction.mockResolvedValue([ACTIVE, OTHER]);
     switchOrgAction.mockRejectedValue(new Error("Jaringan bermasalah"));
-    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} appName="Monexa Admin" />);
+    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} />);
     await userEvent.click(screen.getByRole("button", { name: /PT Maju Jaya/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /CV Sinar Abadi/ }));
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("Jaringan bermasalah"));
@@ -95,7 +104,7 @@ describe("OrgSwitcher", () => {
   it("shows skeleton rows while loading and a toast when the list fails", async () => {
     let fail!: (e: Error) => void;
     listOrgsAction.mockReturnValue(new Promise((_, reject) => (fail = reject)));
-    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} appName="Monexa Admin" />);
+    renderWithProviders(<OrgSwitcher org={ACTIVE} orgCount={2} />);
     await userEvent.click(screen.getByRole("button", { name: /PT Maju Jaya/ }));
     expect(await screen.findAllByTestId("org-switcher-skeleton")).toHaveLength(2);
     fail(new Error("Gagal memuat organisasi"));

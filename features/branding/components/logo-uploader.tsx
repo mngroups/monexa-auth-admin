@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 
 import { ConfirmActionModal } from "@/features/admin-shared/components/confirm-action-modal";
 
-import { PORTAL_URL_NOTE, validateLogo } from "../schema";
+import { LOGO_MAX_BYTES, PORTAL_URL_NOTE, validateImage } from "../schema";
 
 // The dropzone enforces extensions itself, with its own wording. Listing the
 // usual image extensions lets every picked image reach `transformFile`, where
@@ -36,6 +36,16 @@ type LogoUploaderProps = {
   helperText?: string;
   /** Accessible name of the slot, so two uploaders on one page can be told apart. */
   label?: string;
+  /** What the slot holds, in lower case ("logo", "gambar pratinjau"). Default "logo" / "logo versi putih". */
+  noun?: string;
+  /** Size limit enforced client-side. Default 512 KB. */
+  maxBytes?: number;
+  /** Shown under the preview next to the helper, e.g. "Disarankan 16:10, min 1200 px". */
+  aspectHint?: string;
+  /** Replaces the dropzone test id prefix (`<testId>-input`). */
+  testId?: string;
+  /** Description in the delete confirmation. */
+  removeDescription?: string;
 };
 
 /**
@@ -52,9 +62,15 @@ export function LogoUploader({
   tone = "light",
   helperText = LOGO_HELPER,
   label,
+  noun: nounProp,
+  maxBytes = LOGO_MAX_BYTES,
+  aspectHint,
+  testId,
+  removeDescription,
 }: LogoUploaderProps) {
   const dark = tone === "dark";
-  const noun = dark ? "logo versi putih" : "logo";
+  const noun = nounProp ?? (dark ? "logo versi putih" : "logo");
+  const capNoun = noun.charAt(0).toUpperCase() + noun.slice(1);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -98,7 +114,7 @@ export function LogoUploader({
   };
 
   const shownUrl = previewUrl ?? currentUrl;
-  const shownName = file?.name ?? (dark ? "Logo versi putih saat ini" : "Logo saat ini");
+  const shownName = file?.name ?? `${capNoun} saat ini`;
   const busy = saving || removing;
 
   const renderSlot = (state: SinglePreviewState) => (
@@ -156,7 +172,10 @@ export function LogoUploader({
           {state.message}
         </p>
       ) : (
-        <p className="text-xs text-muted-foreground">{helperText}</p>
+        <p className="text-xs text-muted-foreground">
+          {helperText}
+          {aspectHint ? ` ${aspectHint}` : ""}
+        </p>
       )}
     </div>
   );
@@ -164,7 +183,7 @@ export function LogoUploader({
   return (
     <div className="space-y-4" role="group" aria-label={label}>
       <SingleFileDropzone
-        testId={dark ? "logo-dark-dropzone" : "logo-dropzone"}
+        testId={testId ?? (dark ? "logo-dark-dropzone" : "logo-dropzone")}
         accept={DROPZONE_EXTS}
         maxSizeMB={0}
         helperText={helperText}
@@ -172,7 +191,7 @@ export function LogoUploader({
         onChange={setFile}
         readOnly={busy}
         transformFile={async (picked) => {
-          const refusal = validateLogo(picked);
+          const refusal = validateImage(picked, { maxBytes, noun });
           return refusal ? { error: refusal } : { file: picked };
         }}
         preview={renderSlot}
@@ -185,7 +204,7 @@ export function LogoUploader({
             disabled={busy}
             onClick={() => setConfirmOpen(true)}
           >
-            {dark ? "Hapus logo versi putih" : "Hapus logo"}
+            Hapus {noun}
           </Button>
         ) : (
           <span />
@@ -206,11 +225,12 @@ export function LogoUploader({
       </div>
       <ConfirmActionModal
         open={confirmOpen}
-        title={dark ? "Hapus logo versi putih?" : "Hapus logo?"}
+        title={`Hapus ${noun}?`}
         description={
-          dark
+          removeDescription ??
+          (dark
             ? "Mode gelap akan kembali memakai logo biasa."
-            : "Halaman login akan kembali memakai tampilan bawaan tanpa logo organisasi."
+            : "Halaman login akan kembali memakai tampilan bawaan tanpa logo organisasi.")
         }
         confirmLabel="Hapus"
         destructive
@@ -222,7 +242,7 @@ export function LogoUploader({
         <FilePreviewer
           open={viewing}
           onOpenChange={setViewing}
-          title={dark ? "Logo versi putih" : "Logo"}
+          title={capNoun}
           files={[
             {
               id: "logo",

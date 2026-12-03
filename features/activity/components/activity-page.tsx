@@ -127,7 +127,7 @@ export function ActivityPage() {
   ];
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className="space-y-6">
       <PageHeader title="Aktivitas" subtitle="Riwayat tindakan admin pada organisasi." />
 
       <Form {...form}>
@@ -153,9 +153,14 @@ export function ActivityPage() {
               setPage(1);
             }}
             placeholder="Rentang tanggal"
-            className="w-full"
           />
-          <Button type="button" variant="secondary" onClick={reset} disabled={!filtered}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={reset}
+            disabled={!filtered}
+            className="h-12 px-5"
+          >
             Reset filter
           </Button>
         </form>

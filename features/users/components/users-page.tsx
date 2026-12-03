@@ -15,6 +15,7 @@ import {
   TableSkeleton,
 } from "@mono/ui";
 import { getErrorMessage } from "@mono/utils";
+import { UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ConfirmActionModal } from "@/features/admin-shared/components/confirm-action-modal";
@@ -176,12 +177,17 @@ export function UsersPage() {
   ];
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className="space-y-6">
       <PageHeader
         title="Pengguna"
         subtitle="Kelola semua akun pengguna dan platform admin."
         actions={[
-          { label: "Tambah pengguna", variant: "primary", onClick: () => openModal("create") },
+          {
+            label: "Tambah pengguna",
+            variant: "primary",
+            icon: <UserPlus className="size-4" />,
+            onClick: () => openModal("create"),
+          },
         ]}
       />
       <div className="max-w-sm">

@@ -94,3 +94,43 @@ describe("LogoUploader tone", () => {
     expect(onRemove).not.toHaveBeenCalled();
   });
 });
+
+describe("LogoUploader generalised props", () => {
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  it("uses the noun, limit, aspect hint and test id it is given", async () => {
+    const onUpload = vi.fn();
+    renderWithProviders(
+      <LogoUploader
+        currentUrl={null}
+        hasLogo
+        noun="gambar pratinjau"
+        maxBytes={1_572_864}
+        aspectHint="Disarankan 16:10, min 1200 px."
+        testId="x-dropzone"
+        helperText="PNG, JPG, atau WebP."
+        removeDescription="Kartu hilang."
+        onUpload={onUpload}
+        onRemove={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/Disarankan 16:10, min 1200 px\./)).toBeInTheDocument();
+    const input = await screen.findByTestId("x-dropzone-input");
+    // 600 KB: over the logo limit but under this slot's 1.5 MB.
+    const big = new File([new Uint8Array(600 * 1024)], "big.png", { type: "image/png" });
+    await userEvent.upload(input, big, { applyAccept: false });
+    expect(await screen.findByText("big.png")).toBeInTheDocument();
+    const gif = new File([new Uint8Array(10)], "a.gif", { type: "image/gif" });
+    await userEvent.upload(input, gif, { applyAccept: false });
+    expect(
+      await screen.findByText("Gambar pratinjau harus berupa PNG, JPG, atau WebP.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hapus gambar pratinjau" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Hapus gambar pratinjau" }));
+    expect(await screen.findByText("Kartu hilang.")).toBeInTheDocument();
+    expect(screen.getByText("Hapus gambar pratinjau?")).toBeInTheDocument();
+  });
+});

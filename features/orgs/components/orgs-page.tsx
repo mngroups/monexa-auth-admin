@@ -14,7 +14,7 @@ import {
   TableSkeleton,
 } from "@mono/ui";
 import { getErrorMessage } from "@mono/utils";
-import { Building2 } from "lucide-react";
+import { Building2, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ConfirmActionModal } from "@/features/admin-shared/components/confirm-action-modal";
@@ -122,12 +122,17 @@ export function OrgsPage() {
   ];
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className="space-y-6">
       <PageHeader
         title="Organisasi"
         subtitle="Kelola organisasi, aplikasi yang boleh dipakai, dan logonya."
         actions={[
-          { label: "Tambah organisasi", variant: "primary", onClick: () => openModal("create") },
+          {
+            label: "Tambah organisasi",
+            variant: "primary",
+            icon: <Plus className="size-4" />,
+            onClick: () => openModal("create"),
+          },
         ]}
       />
       <div className="max-w-sm">

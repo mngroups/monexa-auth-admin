@@ -1,6 +1,7 @@
 import "server-only";
 
 import { apiEnvelope, throwIfFail } from "@mono/auth";
+import type { z } from "zod";
 
 import { apiClient } from "@/lib/session";
 
@@ -28,4 +29,18 @@ export async function postLogo(
   );
   throwIfFail(res);
   return (res as { data: LogoMeta }).data;
+}
+
+/**
+ * PUTs `formData` as multipart to `endpoint` and returns the parsed response data.
+ * The generic form of `postLogo`, for endpoints with their own response shape.
+ */
+export async function postMultipart<S extends z.ZodTypeAny>(
+  endpoint: string,
+  formData: FormData,
+  data: S
+): Promise<z.infer<S>> {
+  const res = await apiClient(endpoint, { method: "PUT", body: formData }, apiEnvelope(data));
+  throwIfFail(res);
+  return (res as { data: unknown }).data as z.infer<S>;
 }

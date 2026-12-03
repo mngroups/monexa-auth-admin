@@ -4,11 +4,12 @@ import { pageOf } from "@/features/admin-shared/schema";
 /** The admin UI's own OAuth client; the BE and this UI both refuse to deactivate it. */
 export const ADMIN_CLIENT_ID = "monexa-admin";
 
-export const GRANTS = ["password", "authorization_code"] as const;
+export const GRANTS = ["password", "authorization_code", "client_credentials"] as const;
 export type Grant = (typeof GRANTS)[number];
 export const GRANT_LABELS: Record<Grant, string> = {
   password: "Password",
   authorization_code: "Authorization code",
+  client_credentials: "Client credentials (layanan)",
 };
 
 export const appSchema = z.object({
@@ -213,3 +214,88 @@ export const roleUpdateInputSchema = z
 export const rolePermissionsSchema = z
   .object({ permissions: z.array(permissionStringSchema).max(500) })
   .strict();
+
+// --- Tampilan login (per-app sign-in showcase) ---
+
+export const HEADLINE_MAX = 80;
+export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+export const DEFAULT_COLOR_FROM = "#007a91";
+export const DEFAULT_COLOR_TO = "#009cdf";
+export const BODY_MAX = 240;
+export const APP_IMAGE_KINDS = ["logo", "preview"] as const;
+export type AppImageKind = (typeof APP_IMAGE_KINDS)[number];
+export const appImageKindSchema = z.enum(APP_IMAGE_KINDS);
+/** Mirrors the BE: logo 512 KB, preview 1.5 MB. */
+export const APP_IMAGE_LIMITS: Record<AppImageKind, { maxBytes: number; noun: string }> = {
+  logo: { maxBytes: 524_288, noun: "logo" },
+  preview: { maxBytes: 1_572_864, noun: "gambar pratinjau" },
+};
+
+const imageMetaSchema = z.object({ etag: z.string(), size: z.number(), updatedAt: z.string() });
+/** GET/PUT /apps/:id/branding and PUT/DELETE /apps/:id/images/:kind. */
+export const appBrandingResponseSchema = z.object({
+  headline: z.string().nullable(),
+  body: z.string().nullable(),
+  colorFrom: z.string().nullable(),
+  colorTo: z.string().nullable(),
+  logo: imageMetaSchema.nullable(),
+  preview: imageMetaSchema.nullable(),
+});
+export type AppBrandingResponse = z.infer<typeof appBrandingResponseSchema>;
+
+/** What the browser gets: the BE data with the public image URLs resolved server-side. */
+export type AppBranding = {
+  headline: string | null;
+  body: string | null;
+  colorFrom: string | null;
+  colorTo: string | null;
+  logoUrl: string | null;
+  previewUrl: string | null;
+  hasLogo: boolean;
+  hasPreview: boolean;
+};
+
+export const HEX_MESSAGE = "Format warna harus #rrggbb";
+const hexColor = z.string().trim().regex(HEX_COLOR, HEX_MESSAGE);
+const optionalHex = z.union([z.literal(""), hexColor]);
+
+/** The form's values: empty string = unset. */
+export const appBrandingFormSchema = z.object({
+  headline: z.string().trim().max(HEADLINE_MAX, `Maksimal ${HEADLINE_MAX} karakter`),
+  body: z.string().trim().max(BODY_MAX, `Maksimal ${BODY_MAX} karakter`),
+  colorFrom: optionalHex,
+  colorTo: optionalHex,
+});
+export type AppBrandingFormValues = z.infer<typeof appBrandingFormSchema>;
+
+/** PUT body: any field may be null (cleared). */
+export const appBrandingInputSchema = z
+  .object({
+    headline: z.string().max(HEADLINE_MAX).nullable(),
+    body: z.string().max(BODY_MAX).nullable(),
+    colorFrom: z.string().regex(HEX_COLOR).nullable(),
+    colorTo: z.string().regex(HEX_COLOR).nullable(),
+  })
+  .strict();
+export type AppBrandingInput = z.infer<typeof appBrandingInputSchema>;
+
+export const EMPTY_BRANDING_FORM: AppBrandingFormValues = {
+  headline: "",
+  body: "",
+  colorFrom: "",
+  colorTo: "",
+};
+
+export const brandingToFormValues = (b: AppBranding): AppBrandingFormValues => ({
+  headline: b.headline ?? "",
+  body: b.body ?? "",
+  colorFrom: b.colorFrom ?? "",
+  colorTo: b.colorTo ?? "",
+});
+
+export const toBrandingInput = (v: AppBrandingFormValues): AppBrandingInput => ({
+  headline: v.headline.trim() || null,
+  body: v.body.trim() || null,
+  colorFrom: v.colorFrom.trim().toLowerCase() || null,
+  colorTo: v.colorTo.trim().toLowerCase() || null,
+});

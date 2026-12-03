@@ -15,6 +15,7 @@ import {
   TableSkeleton,
 } from "@mono/ui";
 import { getErrorMessage } from "@mono/utils";
+import { UserPlus, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ConfirmActionModal } from "@/features/admin-shared/components/confirm-action-modal";
@@ -188,7 +189,7 @@ export function MembersPage() {
   ];
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className="space-y-6">
       <PageHeader
         title="Anggota"
         subtitle="Kelola anggota organisasi, role, dan statusnya."
@@ -196,9 +197,17 @@ export function MembersPage() {
           {
             label: "Tambah anggota lama",
             variant: "secondary",
+            icon: <Users className="size-4" />,
+            mobile: "full",
             onClick: () => openModal("existing"),
           },
-          { label: "Tambah anggota", variant: "primary", onClick: () => openModal("create") },
+          {
+            label: "Tambah anggota",
+            variant: "primary",
+            icon: <UserPlus className="size-4" />,
+            mobile: "full",
+            onClick: () => openModal("create"),
+          },
         ]}
       />
       <div className="max-w-sm">
