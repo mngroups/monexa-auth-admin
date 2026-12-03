@@ -33,7 +33,10 @@ describe("OrgSwitcher", () => {
 
   it("renders the Monexa logo with the console caption", () => {
     renderWithProviders(<AppLogo />);
-    expect(screen.getByText("Monexa")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Monexa" })).toHaveAttribute(
+      "src",
+      "/brand/monexa-logo.png"
+    );
     expect(screen.getByText("Admin Console")).toBeInTheDocument();
   });
 

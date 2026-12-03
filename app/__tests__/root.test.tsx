@@ -30,9 +30,8 @@ describe("RootLayout", () => {
     const element = RootLayout({ children: <p>child</p> });
     expect(element.props.lang).toBe("id");
     const [head] = element.props.children;
-    const script = [head.props.children].flat().find((c) => c?.props?.id === "theme-init");
-    expect(script.props.strategy).toBe("beforeInteractive");
-    expect(script.props.dangerouslySetInnerHTML.__html).toContain("monexa-theme");
+    const script = [head.props.children].flat().find((c) => typeof c?.props?.code === "string");
+    expect(script.props.code).toContain("monexa-theme");
   });
 });
 

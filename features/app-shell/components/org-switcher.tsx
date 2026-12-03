@@ -11,6 +11,7 @@ import {
 import { cn, getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Building2, Check, ChevronsUpDown } from "lucide-react";
+import Image from "next/image";
 import { type ReactNode, useEffect, useState } from "react";
 import { listOrgsAction, switchOrgAction } from "@/features/auth/actions/org.actions";
 import type { Org } from "@/features/auth/schema";
@@ -37,41 +38,34 @@ export function OrgSwitcher({ org, orgCount }: { org: Org | null; orgCount: numb
   return <OrgMenu active={org} label={label} />;
 }
 
-/** The Monexa "M" on a brand-gradient tile, as on the sign-in page. */
+/** The compact Monexa "M" (collapsed sidebar). */
 export function AppMark({ className }: { className?: string }) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-[10px] bg-linear-to-br from-[#007a91] to-[#009cdf] shadow-sm",
-        className
-      )}
-    >
-      <svg width="18" height="18" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <path
-          d="M6 24V9l10 9 10-9v15"
-          stroke="#ffffff"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
+    <Image
+      src="/brand/monexa-mark.png"
+      alt=""
+      width={32}
+      height={32}
+      priority
+      className={cn("size-8 shrink-0 object-contain", className)}
+    />
   );
 }
 
-/** The sidebar logo: the mark, "Monexa" and the console caption. */
+/** The sidebar logo: the full Monexa logo with the console caption under it. */
 export function AppLogo() {
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
-      <AppMark className="size-9" />
-      <span className="flex min-w-0 flex-col leading-tight">
-        <span className="truncate text-lg font-extrabold tracking-tight text-foreground">
-          Monexa
-        </span>
-        <span className="truncate text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-          Admin Console
-        </span>
+    <span className="flex min-w-0 flex-col items-start gap-1.5">
+      <Image
+        src="/brand/monexa-logo.png"
+        alt="Monexa"
+        width={600}
+        height={248}
+        priority
+        className="h-auto w-full max-w-[164px] object-contain"
+      />
+      <span className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+        Admin Console
       </span>
     </span>
   );
