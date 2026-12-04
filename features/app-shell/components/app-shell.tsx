@@ -9,7 +9,7 @@ import { useAuth } from "@/features/auth/hooks/use-auth";
 import type { Org } from "@/features/auth/schema";
 import { COOKIES } from "@/lib/app-config";
 
-import { MENU_ITEMS } from "../constants/menu-items";
+import { HANDBOOK_ITEM, MENU_ITEMS } from "../constants/menu-items";
 import { AppLogo, AppMark, OrgSwitcher } from "./org-switcher";
 
 export function AppShell({
@@ -29,8 +29,9 @@ export function AppShell({
   const pathname = usePathname();
   const { canAccessRoute } = usePermissions();
   const { logout } = useAuth();
-  const menu = filterAppShellMenu(MENU_ITEMS, canAccessRoute);
-  const bottomNav = menu
+  const gated = filterAppShellMenu(MENU_ITEMS, canAccessRoute);
+  const menu = [...gated, HANDBOOK_ITEM];
+  const bottomNav = gated
     .filter((item): item is AppShellItem => !("children" in item))
     .map(({ href, label, icon }) => ({ href, label, icon }));
 
