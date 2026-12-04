@@ -31,6 +31,8 @@ module.exports = {
         ],
       },
       infile: "CHANGELOG.md",
+      // Link commits and PRs to github.com even when the remote uses an SSH host alias.
+      context: { host: "https://github.com", owner: "mngroups", repository: "monexa-auth-admin" },
       ignoreRecommendedBump: true,
       // Start a new changelog section only at stable tags. By default every
       // rc tag opens one, so a stable release's notes came out as a stack of
