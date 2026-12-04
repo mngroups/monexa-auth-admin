@@ -77,6 +77,7 @@ describe("AppShell", () => {
       "Organisasi",
       "Aplikasi",
       "Pengguna",
+      "Handbook",
     ]);
     expect(
       within(screen.getByRole("navigation", { name: "Navigasi mobile" })).getByText("Anggota")
@@ -89,7 +90,7 @@ describe("AppShell", () => {
 
   it("shows an org admin only the entries their permissions open", () => {
     renderShell(["org.member:manage", "org.activity:view"]);
-    expect(menuLabels()).toEqual(["Anggota", "Aktivitas"]);
+    expect(menuLabels()).toEqual(["Anggota", "Aktivitas", "Handbook"]);
   });
 
   it("shows a platform admin every entry", () => {
@@ -101,12 +102,20 @@ describe("AppShell", () => {
       "Organisasi",
       "Aplikasi",
       "Pengguna",
+      "Handbook",
     ]);
   });
 
-  it("hides every entry from a user without permissions", () => {
+  it("leaves only the Handbook for a user without permissions", () => {
     renderShell([]);
-    expect(menuLabels()).toEqual([]);
+    expect(menuLabels()).toEqual(["Handbook"]);
+  });
+
+  it("keeps the Handbook out of the mobile tabs", () => {
+    renderShell(["org.member:manage"]);
+    expect(
+      within(screen.getByRole("navigation", { name: "Navigasi mobile" })).queryByText("Handbook")
+    ).not.toBeInTheDocument();
   });
 
   it("logs out", () => {
