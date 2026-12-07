@@ -12,7 +12,7 @@ import { cn, getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Building2, Check, ChevronsUpDown } from "lucide-react";
 import Image from "next/image";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { listOrgsAction, switchOrgAction } from "@/features/auth/actions/org.actions";
 import type { Org } from "@/features/auth/schema";
 import { toast } from "@/lib/toast";
@@ -28,14 +28,24 @@ export function OrgSwitcher({ org, orgCount }: { org: Org | null; orgCount: numb
   // The logo above already names the app: show only the org.
   if (!org) return null;
 
-  const label = (
-    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+  if (orgCount <= 1) return <OrgChip name={org.name} />;
+  return <OrgMenu active={org} />;
+}
+
+/** The active org as a pill; with several orgs the switch chevron sits inside it. */
+function OrgChip({ name, switchable = false }: { name: string; switchable?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary",
+        switchable && "pr-2 transition-colors group-hover:bg-primary/15"
+      )}
+    >
       <Building2 aria-hidden className="size-3.5 shrink-0" />
-      <span className="truncate">{org.name}</span>
+      <span className="truncate">{name}</span>
+      {switchable && <ChevronsUpDown aria-hidden className="size-3.5 shrink-0 opacity-70" />}
     </span>
   );
-  if (orgCount <= 1) return label;
-  return <OrgMenu active={org} label={label} />;
 }
 
 /** The compact Monexa "M" (collapsed sidebar). */
@@ -52,26 +62,26 @@ export function AppMark({ className }: { className?: string }) {
   );
 }
 
-/** The sidebar logo: the full Monexa logo with the console caption under it. */
+/** The sidebar logo: the Monexa wordmark with the console caption under it. */
 export function AppLogo() {
   return (
-    <span className="flex min-w-0 flex-col items-start gap-1.5">
+    <span className="flex min-w-0 flex-col items-start gap-2">
       <Image
         src="/brand/monexa-logo.png"
         alt="Monexa"
         width={600}
-        height={248}
+        height={178}
         priority
-        className="h-auto w-full max-w-[164px] object-contain"
+        className="h-auto w-full max-w-[152px] object-contain"
       />
-      <span className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+      <span className="text-[10px] leading-none font-semibold tracking-[0.18em] text-muted-foreground/70 uppercase">
         Admin Console
       </span>
     </span>
   );
 }
 
-function OrgMenu({ active, label }: { active: Org; label: ReactNode }) {
+function OrgMenu({ active }: { active: Org }) {
   const [open, setOpen] = useState(false);
   // Loaded on open only; staleTime 0 so membership changes show on the next open.
   const orgs = useQuery({
@@ -104,10 +114,9 @@ function OrgMenu({ active, label }: { active: Org; label: ReactNode }) {
         <PlainButton
           type="button"
           disabled={switchOrg.isPending}
-          className="flex w-full min-w-0 items-center gap-1 rounded-full text-left"
+          className="group inline-flex max-w-full min-w-0 rounded-full text-left focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none"
         >
-          {label}
-          <ChevronsUpDown aria-hidden className="ml-auto size-4 shrink-0 opacity-60" />
+          <OrgChip name={active.name} switchable />
         </PlainButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-56">
