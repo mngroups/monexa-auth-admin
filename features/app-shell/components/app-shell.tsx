@@ -41,7 +41,7 @@ export function AppShell({
       pathname={pathname}
       linkComponent={Link}
       brand={
-        <div className="flex min-w-0 flex-col items-start gap-3">
+        <div className="flex min-w-0 flex-col items-start gap-4">
           <AppLogo />
           <OrgSwitcher org={org} orgCount={orgCount} />
         </div>

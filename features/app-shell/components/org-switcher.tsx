@@ -65,16 +65,16 @@ export function AppMark({ className }: { className?: string }) {
 /** The sidebar logo: the Monexa wordmark with the console caption under it. */
 export function AppLogo() {
   return (
-    <span className="flex min-w-0 flex-col items-start gap-1">
+    <span className="flex min-w-0 flex-col items-start gap-2">
       <Image
         src="/brand/monexa-logo.png"
         alt="Monexa"
         width={600}
         height={178}
         priority
-        className="h-auto w-full max-w-[148px] object-contain"
+        className="h-auto w-full max-w-[152px] object-contain"
       />
-      <span className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground/80 uppercase">
+      <span className="text-[10px] leading-none font-semibold tracking-[0.18em] text-muted-foreground/70 uppercase">
         Admin Console
       </span>
     </span>
