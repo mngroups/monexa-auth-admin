@@ -18,8 +18,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@mono/ui':
-        specifier: ^0.3.2
-        version: 0.3.2(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(d3-scale@4.0.3)(docx-preview@0.4.1)(heic-to@1.6.7)(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pdfjs-dist@6.5.438)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react-markdown@10.1.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(recharts@2.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(remark-gfm@4.0.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
+        specifier: ^0.3.4
+        version: 0.3.4(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(d3-scale@4.0.3)(docx-preview@0.4.1)(heic-to@1.6.7)(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pdfjs-dist@6.5.438)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react-markdown@10.1.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(recharts@2.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(remark-gfm@4.0.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@mono/utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -693,8 +693,8 @@ packages:
       zustand:
         optional: true
 
-  '@mono/ui@0.3.2':
-    resolution: {integrity: sha1-YhG3jNQNaoYRiI4VH1lnEuaNGmM=, tarball: https://gitlab.com/api/v4/projects/89199831/packages/npm/@mono/ui/-/@mono/ui-0.3.2.tgz}
+  '@mono/ui@0.3.4':
+    resolution: {integrity: sha1-Wr6rzxK7WK2bfGD4l2S9GuOqjbs=, tarball: https://gitlab.com/api/v4/projects/89199831/packages/npm/@mono/ui/-/@mono/ui-0.3.4.tgz}
     engines: {node: '>=24 <25'}
     peerDependencies:
       '@tanstack/react-query': ^5.0.0
@@ -4210,7 +4210,7 @@ snapshots:
       react-hook-form: 7.92.0(@types/react@19.3.0)(react@19.3.1)
       zustand: 5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
 
-  '@mono/ui@0.3.2(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(d3-scale@4.0.3)(docx-preview@0.4.1)(heic-to@1.6.7)(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pdfjs-dist@6.5.438)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react-markdown@10.1.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(recharts@2.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(remark-gfm@4.0.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
+  '@mono/ui@0.3.4(@tanstack/react-query@5.108.3(@types/react@19.3.0)(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(d3-scale@4.0.3)(docx-preview@0.4.1)(heic-to@1.6.7)(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pdfjs-dist@6.5.438)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react-markdown@10.1.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(recharts@2.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(remark-gfm@4.0.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))':
     dependencies:
       '@mono/hooks': 0.2.1(next@16.4.6(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)(zustand@5.1.0(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))
       '@mono/utils': 0.2.0
