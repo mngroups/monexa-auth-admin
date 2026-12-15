@@ -60,6 +60,23 @@ describe("branding actions", () => {
     });
   });
 
+  it("reads the theme and saves it with PUT", async () => {
+    const theme = { mode: "dark", heroColor: "#e11d48" } as const;
+    apiClient.mockResolvedValue(ok({ slug: "acme", name: "Acme", logo: null, theme }));
+    expect(await actions.getBrandingAction()).toMatchObject({ data: { theme } });
+    apiClient.mockResolvedValue(ok(theme));
+    expect(await actions.saveThemeAction(theme)).toEqual({ ok: true, data: theme });
+    const [path, init] = apiClient.mock.calls[1];
+    expect(path).toBe("/api/admin/org/theme");
+    expect(init).toEqual({ method: "PUT", body: JSON.stringify(theme) });
+  });
+
+  it("never sends a colour that is not #rrggbb", async () => {
+    const res = await actions.saveThemeAction({ mode: "light", heroColor: "red" });
+    expect(res).toMatchObject({ ok: false });
+    expect(apiClient).not.toHaveBeenCalled();
+  });
+
   it("uploads the multipart file with PUT", async () => {
     apiClient.mockResolvedValue(ok({ etag: "e2", updatedAt: "t" }));
     const fd = new FormData();

@@ -21,6 +21,7 @@ const actions = vi.hoisted(() => ({
   setOrgAppAction: vi.fn(),
   uploadOrgLogoAction: vi.fn(),
   removeOrgLogoAction: vi.fn(),
+  saveOrgThemeAction: vi.fn(),
 }));
 vi.mock("../../actions/orgs.actions", () => actions);
 
@@ -84,6 +85,31 @@ describe("OrgsPage", () => {
       ok({ items: [acme, beta], page: 1, pageSize: 10, total: 2 })
     );
     actions.listOrgAppsAction.mockResolvedValue(ok(apps));
+  });
+
+  it("has no theme tab while the API sends none", async () => {
+    renderPage();
+    const dialog = await openDetail("Beta");
+    expect(within(dialog).queryByRole("tab", { name: "Tema" })).not.toBeInTheDocument();
+  });
+
+  it("sets an org's theme in its own tab", async () => {
+    const theme = { mode: "light", heroColor: null };
+    actions.listOrgsAction.mockResolvedValue(
+      ok({ items: [{ ...acme, theme }, beta], page: 1, pageSize: 10, total: 2 })
+    );
+    actions.saveOrgThemeAction.mockResolvedValue(ok({ mode: "dark", heroColor: null }));
+    renderPage();
+    const dialog = await openDetail("Acme");
+    await userEvent.click(within(dialog).getByRole("tab", { name: "Tema" }));
+    await userEvent.click(within(dialog).getByRole("radio", { name: "Gelap" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
+    await waitFor(() =>
+      expect(actions.saveOrgThemeAction).toHaveBeenCalledWith("o1", {
+        mode: "dark",
+        heroColor: null,
+      })
+    );
   });
 
   it("shows a skeleton, then name, slug, status and a logo thumbnail when set", async () => {

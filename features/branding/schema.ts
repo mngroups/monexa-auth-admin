@@ -3,11 +3,33 @@ import { z } from "zod";
 export const logoMetaSchema = z.object({ etag: z.string(), updatedAt: z.string() });
 export type LogoMeta = z.infer<typeof logoMetaSchema>;
 
+export const HERO_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+/** How the org's apps look; `heroColor` null means the app's own colour. */
+export const orgThemeSchema = z.object({
+  mode: z.enum(["light", "dark"]),
+  heroColor: z.string().regex(HERO_COLOR).nullable(),
+});
+export type OrgTheme = z.infer<typeof orgThemeSchema>;
+
+export const DEFAULT_THEME: OrgTheme = { mode: "light", heroColor: null };
+
+export const themeFormSchema = z.object({
+  mode: orgThemeSchema.shape.mode,
+  heroColor: z.union([
+    z.literal(""),
+    z.string().trim().regex(HERO_COLOR, "Gunakan format #RRGGBB, misalnya #0F766E."),
+  ]),
+});
+export type ThemeFormValues = z.infer<typeof themeFormSchema>;
+
 export const brandingSchema = z.object({
   slug: z.string(),
   name: z.string(),
   logo: logoMetaSchema.nullable(),
   logoDark: logoMetaSchema.nullable().optional(),
+  /** Absent on a BE that has no themes yet; the form is then hidden. */
+  theme: orgThemeSchema.optional(),
 });
 
 /** `default` is the colour logo for light backgrounds; `dark` the white version for dark ones. */
@@ -21,6 +43,7 @@ export type Branding = {
   logoDarkUrl: string | null;
   hasLogo: boolean;
   hasLogoDark: boolean;
+  theme?: OrgTheme;
 };
 
 export const PORTAL_URL_NOTE = "AUTH_PORTAL_URL belum diatur — logo tidak bisa ditampilkan.";

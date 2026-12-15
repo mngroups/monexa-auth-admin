@@ -1,10 +1,11 @@
 "use client";
 
 import { PageHeader, Skeleton } from "@mono/ui";
-import { getErrorMessage } from "@mono/utils";
-import { useBranding, useRemoveLogo, useUploadLogo } from "../hooks/use-branding";
+import { cn, getErrorMessage } from "@mono/utils";
+import { useBranding, useRemoveLogo, useSaveTheme, useUploadLogo } from "../hooks/use-branding";
 import { PORTAL_URL_NOTE } from "../schema";
 import { DARK_LOGO_HELPER, LIGHT_LOGO_HELPER, LogoUploader } from "./logo-uploader";
+import { ThemeForm } from "./theme-form";
 
 const CARD = "rounded-xl border bg-card p-5 md:p-6";
 
@@ -30,14 +31,13 @@ export function BrandingPage() {
   const uploadDark = useUploadLogo("dark");
   const removeDark = useRemoveLogo("dark");
 
+  const saveTheme = useSaveTheme();
+
   const darkPreviewUrl = data ? (data.logoDarkUrl ?? data.logoUrl) : null;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Branding"
-        subtitle="Atur logo yang tampil di halaman login organisasi Anda."
-      />
+      <PageHeader title="Branding" subtitle="Atur logo dan tema yang dipakai organisasi Anda." />
       {isPending ? (
         <PageSkeleton />
       ) : error || !data ? (
@@ -122,6 +122,18 @@ export function BrandingPage() {
               Perubahan dapat memakan waktu hingga 5 menit untuk tampil di semua aplikasi.
             </p>
           </section>
+          {data.theme ? (
+            <section className={cn(CARD, "md:col-span-2")} aria-labelledby="theme-title">
+              <h2 id="theme-title" className="mb-4 text-base font-semibold">
+                Tema aplikasi
+              </h2>
+              <ThemeForm
+                theme={data.theme}
+                onSave={saveTheme.mutate}
+                saving={saveTheme.isPending}
+              />
+            </section>
+          ) : null}
         </div>
       )}
     </div>

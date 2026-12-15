@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useActiveOrgId } from "@/features/admin-shared/hooks/use-active-org";
 import type { PageParams } from "@/features/admin-shared/schema";
 import { SWITCHER_ORGS_KEY } from "@/features/app-shell/components/org-switcher";
-import type { LogoVariant } from "@/features/branding/schema";
+import type { LogoVariant, OrgTheme } from "@/features/branding/schema";
 import { toast } from "@/lib/toast";
 
 import {
@@ -16,6 +16,7 @@ import {
   listOrgAppsAction,
   listOrgsAction,
   removeOrgLogoAction,
+  saveOrgThemeAction,
   setOrgActiveAction,
   setOrgAppAction,
   updateOrgAction,
@@ -126,5 +127,13 @@ export function useRemoveOrgLogo(targetOrgId: string, variant: LogoVariant) {
   return useMutation({
     ...useOrgMutationOptions(variant === "dark" ? "Logo versi putih dihapus." : "Logo dihapus."),
     mutationFn: async () => unwrapServerAction(await removeOrgLogoAction(targetOrgId, variant)),
+  });
+}
+
+export function useSaveOrgTheme(targetOrgId: string) {
+  return useMutation({
+    ...useOrgMutationOptions("Tema disimpan."),
+    mutationFn: async (theme: OrgTheme) =>
+      unwrapServerAction(await saveOrgThemeAction(targetOrgId, theme)),
   });
 }

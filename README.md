@@ -11,7 +11,7 @@ permissions returned by `GET /v1/auth/check` (`platform:all`, `org.member:manage
 | Route       | Who                                 | What                                                                                |
 | ----------- | ----------------------------------- | ----------------------------------------------------------------------------------- |
 | `/members`  | `org.member:manage`, platform admin | Org members: add, roles, activate/deactivate, reset password                        |
-| `/branding` | `org.branding:manage`, platform     | Org logo and login branding                                                         |
+| `/branding` | `org.branding:manage`, platform     | Org logo, app theme, login branding                                                 |
 | `/activity` | `org.activity:view`, platform admin | Org activity log                                                                    |
 | `/orgs`     | platform admin                      | Organizations                                                                       |
 | `/apps`     | platform admin                      | Apps, their roles/permissions, org access and client secrets                        |
