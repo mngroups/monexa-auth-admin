@@ -113,8 +113,8 @@ export function ThemeForm({ theme, onSave, saving }: ThemeFormProps) {
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          Berlaku untuk semua anggota organisasi di Project Tracker. Perubahan dapat memakan waktu
-          hingga 5 menit untuk tampil.
+          Berlaku untuk semua anggota organisasi di Project Tracker dan panel admin Omza. Muat ulang
+          aplikasinya setelah sekitar 30 detik untuk melihat perubahan.
         </p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button
