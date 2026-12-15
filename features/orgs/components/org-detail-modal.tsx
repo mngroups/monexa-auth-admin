@@ -21,10 +21,13 @@ import {
   LIGHT_LOGO_HELPER,
   LogoUploader,
 } from "@/features/branding/components/logo-uploader";
+import { ThemeForm } from "@/features/branding/components/theme-form";
+import type { OrgTheme } from "@/features/branding/schema";
 
 import {
   useOrgApps,
   useRemoveOrgLogo,
+  useSaveOrgTheme,
   useSetOrgApp,
   useUpdateOrg,
   useUploadOrgLogo,
@@ -37,11 +40,12 @@ import {
   orgFormSchema,
 } from "../schema";
 
-type Tab = "info" | "apps" | "logo";
+type Tab = "info" | "apps" | "logo" | "theme";
 const TABS = [
   { key: "info", label: "Info" },
   { key: "apps", label: "Aplikasi" },
   { key: "logo", label: "Logo" },
+  { key: "theme", label: "Tema" },
 ] as const;
 
 function InfoTab({ org }: { org: OrgListItem }) {
@@ -195,6 +199,11 @@ function LogoTab({ org }: { org: OrgListItem }) {
   );
 }
 
+function ThemeTab({ orgId, theme }: { orgId: string; theme: OrgTheme }) {
+  const save = useSaveOrgTheme(orgId);
+  return <ThemeForm theme={theme} onSave={save.mutate} saving={save.isPending} />;
+}
+
 export function OrgDetailModal({ org, onClose }: { org: OrgListItem | null; onClose: () => void }) {
   const [tab, setTab] = useState<Tab>("info");
 
@@ -215,10 +224,17 @@ export function OrgDetailModal({ org, onClose }: { org: OrgListItem | null; onCl
     >
       {org && (
         <div className="space-y-4">
-          <TabBar items={TABS} active={tab} onChange={setTab} aria-label="Detail organisasi" />
+          <TabBar
+            // A BE without themes sends none: no tab then.
+            items={TABS.filter((t) => t.key !== "theme" || org.theme)}
+            active={tab}
+            onChange={setTab}
+            aria-label="Detail organisasi"
+          />
           {tab === "info" && <InfoTab org={org} />}
           {tab === "apps" && <AppsTab org={org} />}
           {tab === "logo" && <LogoTab org={org} />}
+          {tab === "theme" && org.theme && <ThemeTab orgId={org.id} theme={org.theme} />}
         </div>
       )}
     </DynamicModal>

@@ -222,6 +222,15 @@ describe("org mutations", () => {
     });
   });
 
+  it("saves an org's theme", async () => {
+    const theme = { mode: "dark", heroColor: null } as const;
+    apiClient.mockResolvedValue(ok(theme));
+    expect(await actions.saveOrgThemeAction(org.id, theme)).toEqual({ ok: true, data: theme });
+    const [path, init] = apiClient.mock.calls[0];
+    expect(path).toBe(`/api/admin/platform/orgs/${org.id}/theme`);
+    expect(init).toMatchObject({ method: "PUT", body: JSON.stringify(theme) });
+  });
+
   it("refuses invalid arguments with 'Data tidak valid'", async () => {
     const invalid = { ok: false, error: { message: "Data tidak valid" } };
     const id = "11111111-1111-4111-8111-111111111111";

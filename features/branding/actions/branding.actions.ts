@@ -18,6 +18,8 @@ import {
   type LogoMeta,
   type LogoVariant,
   logoVariantSchema,
+  type OrgTheme,
+  orgThemeSchema,
   validateLogo,
 } from "../schema";
 import { postLogo } from "./upload-logo";
@@ -28,13 +30,14 @@ export async function getBrandingAction(): Promise<ServerActionResult<Branding>>
   return wrapServerAction(async () => {
     const res = await apiClient(`${BASE}/branding`, { method: "GET" }, apiEnvelope(brandingSchema));
     throwIfFail(res);
-    const { slug, logo, logoDark } = (res as { data: z.infer<typeof brandingSchema> }).data;
+    const { slug, logo, logoDark, theme } = (res as { data: z.infer<typeof brandingSchema> }).data;
     return {
       slug,
       logoUrl: buildLogoUrl(slug, logo),
       logoDarkUrl: buildLogoUrl(slug, logoDark, "dark"),
       hasLogo: logo != null,
       hasLogoDark: logoDark != null,
+      theme,
     };
   });
 }
@@ -60,5 +63,18 @@ export async function removeLogoAction(variant: LogoVariant): Promise<ServerActi
       await apiClient(`${BASE}/logo`, { method: "DELETE", params }, apiEnvelope(z.null()))
     );
     return null;
+  });
+}
+
+export async function saveThemeAction(theme: OrgTheme): Promise<ServerActionResult<OrgTheme>> {
+  return wrapServerAction(async () => {
+    const body = JSON.stringify(parseInput(orgThemeSchema, theme));
+    const res = await apiClient(
+      `${BASE}/theme`,
+      { method: "PUT", body },
+      apiEnvelope(orgThemeSchema)
+    );
+    throwIfFail(res);
+    return (res as { data: OrgTheme }).data;
   });
 }

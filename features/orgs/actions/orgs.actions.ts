@@ -17,6 +17,8 @@ import {
   type LogoMeta,
   type LogoVariant,
   logoVariantSchema,
+  type OrgTheme,
+  orgThemeSchema,
   validateLogo,
 } from "@/features/branding/schema";
 import { apiClient } from "@/lib/session";
@@ -153,4 +155,17 @@ export async function removeOrgLogoAction(
     await call(`/${id(orgId)}/logo`, { method: "DELETE", params }, z.null());
     return null;
   });
+}
+
+export async function saveOrgThemeAction(
+  orgId: string,
+  theme: OrgTheme
+): Promise<ServerActionResult<OrgTheme>> {
+  return wrapServerAction(() =>
+    call(
+      `/${id(orgId)}/theme`,
+      { method: "PUT", body: parseInput(orgThemeSchema, theme) },
+      orgThemeSchema
+    )
+  );
 }

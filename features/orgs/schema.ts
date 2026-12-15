@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { pageOf } from "@/features/admin-shared/schema";
-import { logoMetaSchema } from "@/features/branding/schema";
+import { logoMetaSchema, orgThemeSchema } from "@/features/branding/schema";
 
 export const orgSchema = z.object({
   id: z.string(),
@@ -11,6 +11,7 @@ export const orgSchema = z.object({
   updatedAt: z.string(),
   logo: logoMetaSchema.nullable().optional(),
   logoDark: logoMetaSchema.nullable().optional(),
+  theme: orgThemeSchema.optional(),
 });
 
 export const orgsPageSchema = pageOf(orgSchema);

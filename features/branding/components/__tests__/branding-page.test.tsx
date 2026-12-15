@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +9,7 @@ const actions = vi.hoisted(() => ({
   getBrandingAction: vi.fn(),
   uploadLogoAction: vi.fn(),
   removeLogoAction: vi.fn(),
+  saveThemeAction: vi.fn(),
 }));
 vi.mock("../../actions/branding.actions", () => actions);
 
@@ -261,5 +262,71 @@ describe("BrandingPage", () => {
       "src",
       withLogo.logoUrl
     );
+  });
+
+  describe("theme", () => {
+    const LIGHT_DEFAULT = { mode: "light", heroColor: null };
+    const DARK_RED = { mode: "dark", heroColor: "#e11d48" };
+    const preview = () => screen.getByTestId("theme-preview").parentElement as HTMLElement;
+    const hero = () => screen.getByRole("textbox", { name: "Warna utama" });
+
+    it("hides the card when the API has no themes yet", async () => {
+      actions.getBrandingAction.mockResolvedValue(ok(noLogo));
+      renderPage();
+      await screen.findByRole("group", { name: LIGHT });
+      expect(screen.queryByText("Tema aplikasi")).not.toBeInTheDocument();
+    });
+
+    it("previews live and saves the mode and the colour in lower case", async () => {
+      actions.getBrandingAction.mockResolvedValue(ok({ ...noLogo, theme: LIGHT_DEFAULT }));
+      actions.saveThemeAction.mockResolvedValue(ok(DARK_RED));
+      renderPage();
+      await userEvent.click(await screen.findByRole("radio", { name: "Gelap" }));
+      await userEvent.type(hero(), "#E11D48");
+      expect(screen.getByRole("img", { name: "Pratinjau tema gelap" })).toHaveClass("dark");
+      expect(preview().style.getPropertyValue("--primary")).toBe("#e11d48");
+      await userEvent.click(
+        within(screen.getByRole("region", { name: "Tema aplikasi" })).getByRole("button", {
+          name: "Simpan",
+        })
+      );
+      await waitFor(() => expect(actions.saveThemeAction).toHaveBeenCalledWith(DARK_RED));
+      expect(await screen.findByText("Tema disimpan.")).toBeInTheDocument();
+    });
+
+    it("refuses a half-typed colour and keeps the default look in the preview", async () => {
+      actions.getBrandingAction.mockResolvedValue(ok({ ...noLogo, theme: LIGHT_DEFAULT }));
+      renderPage();
+      await screen.findByText("Tema aplikasi");
+      await userEvent.type(hero(), "#e11");
+      expect(await screen.findByText(/Gunakan format #RRGGBB/)).toBeInTheDocument();
+      expect(preview().style.getPropertyValue("--primary")).toBe("");
+      // Nothing is saved, so the reset only clears the edit.
+      await userEvent.click(screen.getByRole("button", { name: "Kembalikan ke default" }));
+      expect(hero()).toHaveValue("");
+      expect(actions.saveThemeAction).not.toHaveBeenCalled();
+    });
+
+    it("goes back to the default", async () => {
+      actions.getBrandingAction.mockResolvedValueOnce(ok({ ...noLogo, theme: DARK_RED }));
+      actions.getBrandingAction.mockResolvedValue(ok({ ...noLogo, theme: LIGHT_DEFAULT }));
+      actions.saveThemeAction.mockResolvedValue(ok(LIGHT_DEFAULT));
+      renderPage();
+      await screen.findByText("Tema aplikasi");
+      expect(hero()).toHaveValue("#e11d48");
+      await userEvent.click(screen.getByRole("button", { name: "Kembalikan ke default" }));
+      expect(actions.saveThemeAction).toHaveBeenCalledWith(LIGHT_DEFAULT);
+      await waitFor(() => expect(hero()).toHaveValue(""));
+      expect(screen.getByRole("radio", { name: "Terang" })).toBeChecked();
+    });
+
+    it("picks a colour with the picker", async () => {
+      actions.getBrandingAction.mockResolvedValue(ok({ ...noLogo, theme: LIGHT_DEFAULT }));
+      renderPage();
+      const picker = await screen.findByLabelText("Warna utama (pemilih warna)");
+      expect(picker).toHaveValue("#0097b2");
+      fireEvent.change(picker, { target: { value: "#facc15" } });
+      await waitFor(() => expect(hero()).toHaveValue("#facc15"));
+    });
   });
 });

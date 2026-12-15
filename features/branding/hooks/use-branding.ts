@@ -7,8 +7,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useActiveOrgId } from "@/features/admin-shared/hooks/use-active-org";
 import { toast } from "@/lib/toast";
 
-import { getBrandingAction, removeLogoAction, uploadLogoAction } from "../actions/branding.actions";
-import type { LogoVariant } from "../schema";
+import {
+  getBrandingAction,
+  removeLogoAction,
+  saveThemeAction,
+  uploadLogoAction,
+} from "../actions/branding.actions";
+import type { LogoVariant, OrgTheme } from "../schema";
 
 export const BRANDING_KEY = ["branding"] as const;
 
@@ -54,5 +59,12 @@ export function useRemoveLogo(variant: LogoVariant) {
   return useMutation({
     ...options,
     mutationFn: async () => unwrapServerAction(await removeLogoAction(variant)),
+  });
+}
+
+export function useSaveTheme() {
+  return useMutation({
+    ...useBrandingMutationOptions("Tema disimpan."),
+    mutationFn: async (theme: OrgTheme) => unwrapServerAction(await saveThemeAction(theme)),
   });
 }
