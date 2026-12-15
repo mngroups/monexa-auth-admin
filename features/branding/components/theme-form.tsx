@@ -63,7 +63,8 @@ export function ThemeForm({ theme, onSave, saving }: ThemeFormProps) {
                 {MODES.map(({ value, label, Icon }) => (
                   <label
                     key={value}
-                    className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border text-sm font-medium has-checked:border-primary has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:ring-2 has-focus-visible:ring-ring"
+                    // `relative` keeps the hidden radio inside: otherwise it stretches a bottom sheet.
+                    className="relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border text-sm font-medium has-checked:border-primary has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:ring-2 has-focus-visible:ring-ring"
                   >
                     <input
                       type="radio"
