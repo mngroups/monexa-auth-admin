@@ -21,6 +21,8 @@ export type HandbookSection = {
   icon: LucideIcon;
   /** Route the section describes; shows "Buka halaman" when the user may open it. */
   href?: string;
+  /** Where a platform admin does the same work, when that is another page. */
+  platformHref?: string;
   /** Who can use it, in plain words, e.g. "Butuh izin kelola anggota". */
   access?: string;
   intro: string;

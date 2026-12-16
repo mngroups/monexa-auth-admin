@@ -20,6 +20,7 @@ import {
 import { getErrorMessage } from "@mono/utils";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useActiveOrg } from "@/features/admin-shared/hooks/use-active-org";
 
 import { useOrgs } from "@/features/orgs/hooks/use-orgs";
 import { ADMIN_PERMISSIONS } from "@/lib/permissions/admin";
@@ -60,6 +61,7 @@ export function ActivityPage() {
   const { has } = usePermissions();
   const scope = has(ADMIN_PERMISSIONS.platformAll) ? "platform" : "org";
   const isPlatform = scope === "platform";
+  const org = useActiveOrg();
 
   const form = useForm<Filters>({ defaultValues: { orgId: ALL_ORGS, action: "" } });
   const orgId = form.watch("orgId");
@@ -128,7 +130,14 @@ export function ActivityPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Aktivitas" subtitle="Riwayat tindakan admin pada organisasi." />
+      <PageHeader
+        title={["Aktivitas", isPlatform ? null : org?.name].filter(Boolean).join(" ")}
+        subtitle={
+          isPlatform
+            ? "Riwayat tindakan admin di semua organisasi."
+            : "Riwayat tindakan admin di organisasi ini."
+        }
+      />
 
       <Form {...form}>
         <form

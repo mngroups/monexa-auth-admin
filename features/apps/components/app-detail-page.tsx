@@ -20,7 +20,7 @@ type Tab = "settings" | "permissions" | "roles" | "login";
 const TABS = [
   { key: "settings", label: "Pengaturan" },
   { key: "permissions", label: "Permission" },
-  { key: "roles", label: "Role" },
+  { key: "roles", label: "Peran" },
   { key: "login", label: "Tampilan login" },
 ] as const;
 
@@ -128,7 +128,7 @@ export function AppDetailPage({ id }: { id: string }) {
       <ConfirmActionModal
         open={deactivating}
         title="Nonaktifkan aplikasi"
-        description={`Nonaktifkan ${data.name}? Pengguna tidak bisa masuk lewat aplikasi ini sampai diaktifkan lagi.`}
+        description={`Nonaktifkan ${data.name}? Tidak ada yang bisa masuk lewat aplikasi ini sampai diaktifkan lagi.`}
         confirmLabel="Nonaktifkan"
         destructive
         pending={setActive.isPending}

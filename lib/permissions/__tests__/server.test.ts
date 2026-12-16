@@ -12,8 +12,15 @@ vi.mock("@/features/auth/actions/auth-check.actions", () => ({ getAuthCheckActio
 const listOrgs = vi.fn();
 vi.mock("@/lib/session", () => ({ hasSession, authFlow: { listOrgs } }));
 
-const { can, canAccessRoute, getActiveOrg, getCurrentUserId, getPermissions, resolveLandingRoute } =
-  await import("../server");
+const {
+  can,
+  canAccessRoute,
+  getActiveOrg,
+  getCurrentUserId,
+  getPermissions,
+  isPlatformAdmin,
+  resolveLandingRoute,
+} = await import("../server");
 
 // The gate's own rules are tested in @mono/auth; this checks the app's wiring:
 // /v1/auth/check as the source, ROUTE_PERMISSIONS as the map, menu order as landing order.
@@ -29,6 +36,26 @@ describe("permissions/server", () => {
     expect(await canAccessRoute("/members")).toBe(true);
     expect(await can("org.role:assign")).toBe(false);
     expect(await resolveLandingRoute()).toBe("/members");
+  });
+
+  it("lands platform admins on /orgs and org admins on their first entry", async () => {
+    getAuthCheckAction.mockResolvedValue({
+      user_id: "u1",
+      permissions: ["org.member:manage", "platform:all"],
+    });
+    expect(await resolveLandingRoute()).toBe("/orgs");
+    getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["org.branding:manage"] });
+    expect(await resolveLandingRoute()).toBe("/branding");
+  });
+
+  it("knows a platform admin, and says no while permissions are unknown", async () => {
+    getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["platform:all"] });
+    expect(await isPlatformAdmin()).toBe(true);
+    getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["org.member:manage"] });
+    expect(await isPlatformAdmin()).toBe(false);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getAuthCheckAction.mockRejectedValue(new Error("down"));
+    expect(await isPlatformAdmin()).toBe(false);
   });
 
   it("gates an app detail route through the /apps prefix", async () => {

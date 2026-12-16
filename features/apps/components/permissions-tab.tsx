@@ -91,7 +91,7 @@ export function PermissionsTab({ appId }: { appId: string }) {
       <ConfirmActionModal
         open={removing !== null}
         title="Hapus permission"
-        description={`Hapus ${removing ?? ""}? Permission juga dihapus dari semua role.`}
+        description={`Hapus ${removing ?? ""}? Permission juga dihapus dari semua peran.`}
         confirmLabel="Hapus"
         destructive
         pending={remove.isPending}

@@ -1,7 +1,7 @@
 import { isRouteAllowed } from "@mono/auth";
 import { describe, expect, it } from "vitest";
 
-import { MENU_ITEMS } from "@/features/app-shell/constants/menu-items";
+import { ORG_MENU, PLATFORM_MENU } from "@/features/app-shell/constants/menu-items";
 import { ADMIN_PERMISSIONS } from "../admin";
 import { ROUTE_PERMISSIONS } from "../routes";
 
@@ -18,14 +18,13 @@ describe("ROUTE_PERMISSIONS", () => {
       "/apps": [ADMIN_PERMISSIONS.platformAll],
       "/users": [ADMIN_PERMISSIONS.platformAll],
     });
-    expect(MENU_ITEMS.map((item) => item.href)).toEqual([
-      "/members",
-      "/branding",
-      "/activity",
+    expect(PLATFORM_MENU.map((item) => item.href)).toEqual([
       "/orgs",
-      "/apps",
       "/users",
+      "/apps",
+      "/activity",
     ]);
+    expect(ORG_MENU.map((item) => item.href)).toEqual(["/members", "/branding", "/activity"]);
   });
 
   it("lets an org admin reach members and activity but not platform pages", () => {
@@ -48,5 +47,12 @@ describe("ROUTE_PERMISSIONS", () => {
     expect(allowed("/apps/7f1c", ["platform:all"])).toBe(true);
     expect(allowed("/apps/7f1c", ["org.member:manage"])).toBe(false);
     expect(allowed("/apps/7f1c", [])).toBe(false);
+  });
+
+  it("gates every page of an organization and its setup with the /orgs prefix", () => {
+    for (const path of ["/orgs/new", "/orgs/7f1c", "/orgs/7f1c/setup"]) {
+      expect(allowed(path, ["platform:all"])).toBe(true);
+      expect(allowed(path, ["org.member:manage", "org.branding:manage"])).toBe(false);
+    }
   });
 });

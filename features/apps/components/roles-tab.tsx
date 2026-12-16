@@ -51,7 +51,7 @@ function RoleCard({
   }, [role.permissions, form]);
 
   return (
-    <section aria-label={`Role ${role.name}`} className="space-y-4 rounded-xl border p-4">
+    <section aria-label={`Peran ${role.name}`} className="space-y-4 rounded-xl border p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate font-medium">{role.name}</h3>
@@ -62,7 +62,7 @@ function RoleCard({
             type="button"
             variant="outline"
             size="sm"
-            aria-label={`Ubah role ${role.name}`}
+            aria-label={`Ubah peran ${role.name}`}
             onClick={onEdit}
           >
             Ubah
@@ -71,7 +71,7 @@ function RoleCard({
             type="button"
             variant="outline"
             size="sm"
-            aria-label={`Hapus role ${role.name}`}
+            aria-label={`Hapus peran ${role.name}`}
             onClick={onDelete}
           >
             Hapus
@@ -118,7 +118,7 @@ export function RolesTab({ appId }: { appId: string }) {
     <div className="space-y-4">
       <div className="flex justify-end">
         <Button type="button" onClick={() => openModal("create-role")}>
-          Tambah role
+          Tambah peran
         </Button>
       </div>
 
@@ -133,7 +133,7 @@ export function RolesTab({ appId }: { appId: string }) {
         </p>
       ) : items.length === 0 ? (
         <p className="rounded-xl border p-8 text-center text-sm text-muted-foreground">
-          Belum ada role
+          Belum ada peran
         </p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -170,8 +170,12 @@ export function RolesTab({ appId }: { appId: string }) {
       />
       <ConfirmActionModal
         open={deleting !== null}
-        title="Hapus role"
-        description={deleting ? `Hapus role ${deleting.name}? Pengguna kehilangan role ini.` : ""}
+        title="Hapus peran"
+        description={
+          deleting
+            ? `Hapus peran ${deleting.name}? Orang yang memegangnya kehilangan peran ini.`
+            : ""
+        }
         confirmLabel="Hapus"
         destructive
         pending={remove.isPending}

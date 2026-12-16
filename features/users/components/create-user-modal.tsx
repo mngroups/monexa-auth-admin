@@ -38,7 +38,7 @@ export function CreateUserModal({
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      title="Tambah pengguna"
+      title="Tambah akun"
       description="Akun baru dibuat dengan password sementara yang ditampilkan sekali."
       confirmLabel="Simpan"
       onConfirm={form.handleSubmit(onSubmit)}

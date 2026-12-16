@@ -7,6 +7,8 @@ import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { ADMIN_PERMISSIONS } from "@/lib/permissions/admin";
+
 import { HANDBOOK_SECTIONS } from "../content/sections";
 import { filterHandbook } from "../helpers/filter-handbook";
 import { useActiveSection } from "../hooks/use-active-section";
@@ -46,7 +48,7 @@ function Topic({ topic }: { topic: HandbookTopic }) {
   );
 }
 
-function Section({ section, canOpen }: { section: HandbookSection; canOpen: boolean }) {
+function Section({ section, href }: { section: HandbookSection; href?: string }) {
   const Icon = section.icon;
   const titleId = `${section.id}-title`;
   return (
@@ -66,9 +68,9 @@ function Section({ section, canOpen }: { section: HandbookSection; canOpen: bool
             </h2>
             {section.access ? <Badge variant="outline">{section.access}</Badge> : null}
           </div>
-          {section.href && canOpen ? (
+          {href ? (
             <Button asChild variant="outline" size="sm" className="min-h-10 max-md:w-full">
-              <Link href={section.href}>
+              <Link href={href}>
                 Buka halaman
                 <ArrowUpRight />
               </Link>
@@ -151,7 +153,12 @@ export function HandbookPage({
   searchHint?: string;
 }) {
   const [query, setQuery] = useState("");
-  const { canAccessRoute } = usePermissions();
+  const { canAccessRoute, has } = usePermissions();
+  const isPlatformAdmin = has(ADMIN_PERMISSIONS.platformAll);
+  const pageOf = ({ href, platformHref }: HandbookSection) => {
+    const page = isPlatformAdmin ? (platformHref ?? href) : href;
+    return page && canAccessRoute(page) ? page : undefined;
+  };
   const visible = useMemo(() => filterHandbook(sections, query), [sections, query]);
   const active = useActiveSection(visible.map((section) => section.id));
 
@@ -196,11 +203,7 @@ export function HandbookPage({
             />
             <div className="max-w-3xl space-y-6">
               {visible.map((section) => (
-                <Section
-                  key={section.id}
-                  section={section}
-                  canOpen={section.href ? canAccessRoute(section.href) : false}
-                />
+                <Section key={section.id} section={section} href={pageOf(section)} />
               ))}
             </div>
           </div>

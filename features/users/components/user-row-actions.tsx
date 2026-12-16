@@ -15,6 +15,7 @@ import { useCurrentUserId } from "@/features/admin-shared/hooks/use-current-user
 import type { User } from "../schema";
 
 export type UserAction =
+  | "detail"
   | "reset-password"
   | "deactivate"
   | "activate"
@@ -25,8 +26,8 @@ export function userLabel(user: User): string {
   return user.name || user.email;
 }
 
-/** Row actions. The signed-in user's own row gets no menu at all (the BE refuses them too). */
-export function UserRowActions({
+/** The signed-in user's own row gets no menu (the BE refuses these on oneself too). */
+function UserMenu({
   user,
   onAction,
 }: {
@@ -57,11 +58,11 @@ export function UserRowActions({
           <>
             {user.isPlatformAdmin ? (
               <DropdownMenuItem onSelect={() => onAction("revoke-admin", user)}>
-                Cabut platform admin
+                Cabut admin platform
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem onSelect={() => onAction("grant-admin", user)}>
-                Jadikan platform admin
+                Jadikan admin platform
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={() => onAction("reset-password", user)}>
@@ -79,5 +80,24 @@ export function UserRowActions({
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+export function UserRowActions(props: {
+  user: User;
+  onAction: (action: UserAction, user: User) => void;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-1">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => props.onAction("detail", props.user)}
+      >
+        Lihat detail
+      </Button>
+      <UserMenu {...props} />
+    </div>
   );
 }
