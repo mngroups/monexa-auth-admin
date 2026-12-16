@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useRouter } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ActiveOrgProvider } from "@/features/admin-shared/hooks/use-active-org";
 import { renderWithProviders } from "@/test-utils/render";
@@ -90,6 +91,13 @@ describe("OrgsPage", () => {
     expect(screen.queryByRole("img", { name: "Logo Beta" })).not.toBeInTheDocument();
   });
 
+  it("starts the guided setup from 'Tambah organisasi'", async () => {
+    renderPage();
+    await screen.findByText("Acme");
+    await userEvent.click(screen.getByRole("button", { name: "Tambah organisasi" }));
+    expect(useRouter().push).toHaveBeenCalledWith("/orgs/new");
+  });
+
   it("searches, pages, and shows the mobile cards", async () => {
     renderPage();
     await screen.findByText("Acme");
@@ -110,48 +118,6 @@ describe("OrgsPage", () => {
     actions.listOrgsAction.mockResolvedValue(fail("Gagal memuat organisasi"));
     renderPage();
     expect(await screen.findByText("Gagal memuat organisasi")).toBeInTheDocument();
-  });
-
-  it("validates the slug client-side before creating", async () => {
-    renderPage();
-    await screen.findByText("Acme");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah organisasi" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
-    await userEvent.type(within(dialog).getByLabelText("Kode organisasi"), "Bad Slug");
-    expect(await within(dialog).findByText(/Kode organisasi hanya boleh/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Simpan" })).toBeDisabled();
-    expect(actions.createOrgAction).not.toHaveBeenCalled();
-  });
-
-  it("creates an org", async () => {
-    actions.createOrgAction.mockResolvedValue(ok(acme));
-    renderPage();
-    await screen.findByText("Acme");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah organisasi" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
-    await userEvent.type(within(dialog).getByLabelText("Kode organisasi"), "baru-1");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-    await waitFor(() =>
-      expect(actions.createOrgAction).toHaveBeenCalledWith({ slug: "baru-1", name: "Baru" })
-    );
-    await waitFor(() =>
-      expect(document.querySelector('[role="dialog"][data-state="open"]')).toBeNull()
-    );
-  });
-
-  it("shows the BE conflict message and keeps the form open", async () => {
-    actions.createOrgAction.mockResolvedValue(fail("Kode organisasi sudah dipakai"));
-    renderPage();
-    await screen.findByText("Acme");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah organisasi" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
-    await userEvent.type(within(dialog).getByLabelText("Kode organisasi"), "acme");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-    expect(await screen.findByText("Kode organisasi sudah dipakai")).toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("confirms before deactivating, then deactivates", async () => {

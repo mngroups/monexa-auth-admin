@@ -1,6 +1,6 @@
 "use client";
 
-import { unwrapServerAction } from "@mono/auth";
+import { ApiError, unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -75,8 +75,13 @@ function useOrgMutationOptions(successMessage?: string) {
 }
 
 export function useCreateOrg() {
+  const options = useOrgMutationOptions("Organisasi dibuat.");
   return useMutation({
-    ...useOrgMutationOptions("Organisasi dibuat."),
+    ...options,
+    // A taken code is shown beside its field.
+    onError: (error: unknown) => {
+      if (!(error instanceof ApiError && error.status === 409)) options.onError(error);
+    },
     mutationFn: async (values: OrgFormValues) => unwrapServerAction(await createOrgAction(values)),
   });
 }

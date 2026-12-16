@@ -1,7 +1,6 @@
 "use client";
 
 import { useIsMobile } from "@mono/hooks";
-import { useModalParam } from "@mono/hooks/next";
 import type { TableColumn } from "@mono/ui";
 import {
   CardSummary,
@@ -15,16 +14,15 @@ import {
 } from "@mono/ui";
 import { getErrorMessage } from "@mono/utils";
 import { Building2, Plus, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { useCreateOrg, useOrgs, useSetOrgActive } from "../hooks/use-orgs";
+import { useOrgs, useSetOrgActive } from "../hooks/use-orgs";
 import type { OrgListItem } from "../schema";
 import { DeactivateOrgModal } from "./deactivate-org-modal";
-import { OrgFormModal } from "./org-form-modal";
 import { type OrgAction, OrgRowActions } from "./org-row-actions";
 
 const PAGE_SIZE = 10;
-const MODAL_MODES = ["create"] as const;
 
 function Thumb({ org }: { org: OrgListItem }) {
   if (org.logoUrl) {
@@ -81,7 +79,7 @@ export function OrgsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
-  const { modal, openModal, closeModal } = useModalParam(MODAL_MODES);
+  const router = useRouter();
   const [deactivating, setDeactivating] = useState<OrgListItem | null>(null);
 
   useEffect(() => {
@@ -99,7 +97,6 @@ export function OrgsPage() {
   const orgs = useOrgs({ page, pageSize: PAGE_SIZE, ...(q ? { q } : {}) }, { staleTime: 0 });
   const items = orgs.data?.items ?? [];
 
-  const create = useCreateOrg();
   const setActive = useSetOrgActive();
 
   function onAction(action: OrgAction, org: OrgListItem) {
@@ -141,7 +138,7 @@ export function OrgsPage() {
             label: "Tambah organisasi",
             variant: "primary",
             icon: <Plus className="size-4" />,
-            onClick: () => openModal("create"),
+            onClick: () => router.push("/orgs/new"),
           },
         ]}
       />
@@ -202,12 +199,6 @@ export function OrgsPage() {
         />
       )}
 
-      <OrgFormModal
-        open={modal?.mode === "create"}
-        pending={create.isPending}
-        onClose={() => closeModal()}
-        onSubmit={(values) => create.mutate(values, { onSuccess: () => closeModal() })}
-      />
       <DeactivateOrgModal org={deactivating} onClose={() => setDeactivating(null)} />
     </div>
   );
