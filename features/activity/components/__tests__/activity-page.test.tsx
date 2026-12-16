@@ -38,7 +38,7 @@ const page = (items: unknown[]) => ok({ items, page: 1, pageSize: 10, total: ite
 function renderPage(permissions: string[]) {
   return renderWithProviders(
     <PermissionsProvider permissions={permissions}>
-      <ActiveOrgProvider orgId="o1">
+      <ActiveOrgProvider orgId="o1" orgName="PT A">
         <ActivityPage />
       </ActiveOrgProvider>
     </PermissionsProvider>
@@ -104,6 +104,15 @@ describe("ActivityPage", () => {
     );
     expect(screen.getByText("Organisasi", { selector: "label, span" })).toBeInTheDocument();
     await waitFor(() => expect(orgs.listOrgsAction).toHaveBeenCalled());
+  });
+
+  it("titles the page with the organization for org admins only", () => {
+    activity.listActivityAction.mockReturnValue(new Promise(() => {}));
+    const { unmount } = renderPage([ADMIN_PERMISSIONS.activityView]);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Aktivitas PT A");
+    unmount();
+    renderPage([ADMIN_PERMISSIONS.platformAll]);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Aktivitas$/);
   });
 
   it("shows a skeleton while loading", () => {

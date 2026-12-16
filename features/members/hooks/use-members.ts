@@ -1,120 +1,141 @@
 "use client";
 
-import { unwrapServerAction } from "@mono/auth";
+import { reasonOf, unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useActiveOrgId } from "@/features/admin-shared/hooks/use-active-org";
 import type { PageParams } from "@/features/admin-shared/schema";
+import { ORGS_KEY } from "@/features/orgs/hooks/use-orgs";
 import { toast } from "@/lib/toast";
 
 import {
-  addExistingMemberAction,
-  createMemberAction,
+  addMemberAction,
   listMembersAction,
   listOrgRolesAction,
+  lookupMemberAction,
   removeMemberAction,
   resetMemberPasswordAction,
   setMemberActiveAction,
   setMemberRolesAction,
 } from "../actions/members.actions";
-import type { CreateMemberValues, ExistingMemberValues } from "../schema";
+import type { AddMemberValues } from "../schema";
+import { MEMBERS_KEY, type MemberScope, ORG_ROLES_KEY, useScopeKey } from "../scope";
 
-export const MEMBERS_KEY = ["members"] as const;
-export const ORG_ROLES_KEY = ["org-roles"] as const;
-
-export function useMembers(params: PageParams) {
-  const orgId = useActiveOrgId();
+export function useMembers(scope: MemberScope, params: PageParams) {
+  const scopeKey = useScopeKey(scope);
   return useQuery({
-    queryKey: [...MEMBERS_KEY, orgId, params],
-    queryFn: async () => unwrapServerAction(await listMembersAction(params)),
-    placeholderData: (prev) => prev,
+    queryKey: [...MEMBERS_KEY, ...scopeKey, params],
+    queryFn: async () => unwrapServerAction(await listMembersAction(scope, params)),
+    // The previous page stays up while the next one loads, but never another organization's.
+    placeholderData: (prev, prevQuery) =>
+      prevQuery?.queryKey[1] === scopeKey[0] && prevQuery.queryKey[2] === scopeKey[1]
+        ? prev
+        : undefined,
     staleTime: 0,
   });
 }
 
 /** The org's assignable roles; fetched only while the roles modal is open. */
-export function useOrgRoles(enabled: boolean) {
-  const orgId = useActiveOrgId();
+export function useOrgRoles(scope: MemberScope, enabled: boolean) {
+  const scopeKey = useScopeKey(scope);
   return useQuery({
-    queryKey: [...ORG_ROLES_KEY, orgId],
-    queryFn: async () => unwrapServerAction(await listOrgRolesAction()),
+    queryKey: [...ORG_ROLES_KEY, ...scopeKey],
+    queryFn: async () => unwrapServerAction(await listOrgRolesAction(scope)),
     enabled,
     staleTime: 30_000,
   });
 }
 
-/** Shared mutation options: refresh the org's member lists, toast the BE message on error. */
-function useMemberMutationOptions() {
-  const orgId = useActiveOrgId();
+/** Shared mutation options: refresh the member lists and the org's counts, toast the BE message on error. */
+function useMemberMutationOptions(scope: MemberScope) {
+  const scopeKey = useScopeKey(scope);
   const queryClient = useQueryClient();
   return {
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...MEMBERS_KEY, orgId] }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: [...MEMBERS_KEY, ...scopeKey] }),
+        queryClient.invalidateQueries({ queryKey: ORGS_KEY }),
+      ]);
+    },
     onError: (error: unknown) => toast.error(getErrorMessage(error)),
   };
 }
 
+/** Refusals the add form explains itself, beside the field or in place of the form. */
+const HANDLED_REASONS = ["username_taken", "member_exists"];
+
 /**
- * The generated temporary password is handed to `onSecret` (the caller's
- * component state) from inside the mutation and never returned, so no
- * mutation or query cache entry ever holds it. `gcTime: 0` as a second guard.
+ * Adds a person in one step. The generated temporary password, if an account
+ * was created, is handed to `onSecret` (the caller's component state) from
+ * inside the mutation and never returned, so no mutation or query cache entry
+ * ever holds it. `gcTime: 0` as a second guard.
  */
-export function useCreateMember(onSecret: (temporaryPassword: string) => void) {
-  const options = useMemberMutationOptions();
+export function useAddMember(scope: MemberScope, onSecret: (temporaryPassword: string) => void) {
+  const options = useMemberMutationOptions(scope);
   return useMutation({
     ...options,
+    onError: (error: unknown) => {
+      if (!HANDLED_REASONS.includes(reasonOf(error) ?? "")) options.onError(error);
+    },
     gcTime: 0,
-    mutationFn: async (values: CreateMemberValues) => {
-      const { member, temporaryPassword } = unwrapServerAction(await createMemberAction(values));
-      onSecret(temporaryPassword);
-      return member;
+    mutationFn: async (values: AddMemberValues) => {
+      const { member, created, temporaryPassword } = unwrapServerAction(
+        await addMemberAction(scope, values)
+      );
+      if (temporaryPassword) onSecret(temporaryPassword);
+      return { member, created };
     },
   });
 }
 
-export function useResetMemberPassword(onSecret: (temporaryPassword: string) => void) {
-  const options = useMemberMutationOptions();
+/** Whether an email already has an account; the form shows its own error. */
+export function useLookupMember(scope: MemberScope) {
+  return useMutation({
+    mutationFn: async (email: string) =>
+      unwrapServerAction(await lookupMemberAction(scope, email)).status,
+  });
+}
+
+export function useResetMemberPassword(
+  scope: MemberScope,
+  onSecret: (temporaryPassword: string) => void
+) {
+  const options = useMemberMutationOptions(scope);
   return useMutation({
     ...options,
     gcTime: 0,
     mutationFn: async (userId: string) => {
-      const { temporaryPassword } = unwrapServerAction(await resetMemberPasswordAction(userId));
+      const { temporaryPassword } = unwrapServerAction(
+        await resetMemberPasswordAction(scope, userId)
+      );
       onSecret(temporaryPassword);
     },
   });
 }
 
-export function useAddExistingMember() {
-  const options = useMemberMutationOptions();
+export function useRemoveMember(scope: MemberScope) {
+  const options = useMemberMutationOptions(scope);
   return useMutation({
     ...options,
-    mutationFn: async (values: ExistingMemberValues) =>
-      unwrapServerAction(await addExistingMemberAction(values)),
+    mutationFn: async (userId: string) =>
+      unwrapServerAction(await removeMemberAction(scope, userId)),
   });
 }
 
-export function useRemoveMember() {
-  const options = useMemberMutationOptions();
-  return useMutation({
-    ...options,
-    mutationFn: async (userId: string) => unwrapServerAction(await removeMemberAction(userId)),
-  });
-}
-
-export function useSetMemberActive() {
-  const options = useMemberMutationOptions();
+export function useSetMemberActive(scope: MemberScope) {
+  const options = useMemberMutationOptions(scope);
   return useMutation({
     ...options,
     mutationFn: async (v: { userId: string; active: boolean }) =>
-      unwrapServerAction(await setMemberActiveAction(v.userId, v.active)),
+      unwrapServerAction(await setMemberActiveAction(scope, v.userId, v.active)),
   });
 }
 
-export function useSetMemberRoles() {
-  const options = useMemberMutationOptions();
+export function useSetMemberRoles(scope: MemberScope) {
+  const options = useMemberMutationOptions(scope);
   return useMutation({
     ...options,
     mutationFn: async (v: { userId: string; roleIds: string[] }) =>
-      unwrapServerAction(await setMemberRolesAction(v.userId, v.roleIds)),
+      unwrapServerAction(await setMemberRolesAction(scope, v.userId, v.roleIds)),
   });
 }

@@ -31,12 +31,13 @@ import {
 } from "../hooks/use-users";
 import type { User } from "../schema";
 import { CreateUserModal } from "./create-user-modal";
+import { UserDetailModal } from "./user-detail-modal";
 import { type UserAction, UserRowActions, userLabel } from "./user-row-actions";
 
 const PAGE_SIZE = 10;
-const MODAL_MODES = ["create"] as const;
+const MODAL_MODES = ["create", "detail"] as const;
 
-type Secret = { title: string; label: string; value: string };
+type Secret = { title: string; label: string; value: string; note?: string };
 type Confirm = {
   kind: "deactivate" | "grant-admin" | "revoke-admin" | "reset-password";
   user: User;
@@ -44,13 +45,13 @@ type Confirm = {
 
 const CONFIRM_COPY = {
   deactivate: {
-    title: "Nonaktifkan pengguna?",
+    title: "Nonaktifkan akun?",
     confirmLabel: "Nonaktifkan",
     destructive: true,
     describe: (name: string) => `Nonaktifkan ${name}? Ia tidak bisa masuk sampai diaktifkan lagi.`,
   },
   "grant-admin": {
-    title: "Jadikan platform admin?",
+    title: "Jadikan admin platform?",
     confirmLabel: "Jadikan admin",
     destructive: false,
     describe: (name: string) =>
@@ -63,22 +64,24 @@ const CONFIRM_COPY = {
     describe: (name: string) => `Reset password ${name}? Password lama tidak berlaku lagi.`,
   },
   "revoke-admin": {
-    title: "Cabut platform admin?",
+    title: "Cabut admin platform?",
     confirmLabel: "Cabut",
     destructive: true,
-    describe: (name: string) => `${name} akan kehilangan akses platform admin.`,
+    describe: (name: string) => `${name} akan kehilangan akses admin platform.`,
   },
 } as const;
 
-const dateFormat = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" });
-const formatDate = (iso: string) => {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "-" : dateFormat.format(date);
-};
+const SHOWN_ORGS = 2;
 
-function RoleCell({ user }: { user: User }) {
-  if (!user.isPlatformAdmin) return <span className="text-muted-foreground">-</span>;
-  return <Badge variant="secondary">Platform admin</Badge>;
+/** Up to two names, then how many more. Older APIs send none. */
+function OrgsCell({ user }: { user: User }) {
+  if (!user.orgs) return <span className="text-muted-foreground">-</span>;
+  if (user.orgs.length === 0) {
+    return <span className="text-muted-foreground">Belum tergabung</span>;
+  }
+  const names = user.orgs.slice(0, SHOWN_ORGS).map((org) => org.name);
+  const more = user.orgs.length - names.length;
+  return <span>{more > 0 ? `${names.join(", ")} +${more}` : names.join(", ")}</span>;
 }
 
 function StatusCell({ user }: { user: User }) {
@@ -95,6 +98,7 @@ function NameCell({ user, isSelf }: { user: User; isSelf: boolean }) {
       <div className="flex items-center gap-2 font-medium">
         <span className="truncate">{userLabel(user)}</span>
         {isSelf && <Badge variant="info">Anda</Badge>}
+        {user.isPlatformAdmin && <Badge variant="secondary">Admin platform</Badge>}
       </div>
       <div className="truncate text-xs text-muted-foreground">{user.email}</div>
     </div>
@@ -131,8 +135,21 @@ export function UsersPage() {
   const users = useUsers({ page, pageSize: PAGE_SIZE, ...(q ? { q } : {}) });
   const items = users.data?.items ?? [];
 
+  const detail =
+    modal?.mode === "detail" ? (items.find((u) => u.id === modal.target) ?? null) : null;
+  // A detail link to an account that is not on the loaded page drops its params.
+  const listSettled = users.isSuccess && !users.isPlaceholderData;
+  useEffect(() => {
+    if (modal?.mode === "detail" && listSettled && detail === null) closeModal();
+  }, [modal?.mode, listSettled, detail, closeModal]);
+
   const create = useCreateUser((value) =>
-    setSecret({ title: "Password sementara", label: "Password sementara", value })
+    setSecret({
+      title: "Password sementara",
+      label: "Password sementara",
+      value,
+      note: "Akun ini belum tergabung di organisasi mana pun. Tambahkan dari halaman organisasinya.",
+    })
   );
   const reset = useResetUserPassword((value) =>
     setSecret({ title: "Password baru", label: "Password sementara", value })
@@ -141,7 +158,8 @@ export function UsersPage() {
   const setAdmin = useSetPlatformAdmin();
 
   function onAction(action: UserAction, user: User) {
-    if (action === "activate") setActive.mutate({ id: user.id, active: true });
+    if (action === "detail") openModal("detail", user.id);
+    else if (action === "activate") setActive.mutate({ id: user.id, active: true });
     else setConfirm({ kind: action, user });
   }
 
@@ -164,13 +182,12 @@ export function UsersPage() {
       header: "Nama / email",
       cell: (u) => <NameCell user={u} isSelf={u.id === currentUserId} />,
     },
-    { id: "role", header: "Peran platform", cell: (u) => <RoleCell user={u} /> },
+    { id: "orgs", header: "Organisasi", cell: (u) => <OrgsCell user={u} /> },
     { id: "status", header: "Status", cell: (u) => <StatusCell user={u} /> },
-    { id: "createdAt", header: "Dibuat", cell: (u) => formatDate(u.createdAt) },
     {
       id: "actions",
-      header: "",
-      width: 56,
+      header: "Aksi",
+      width: 190,
       horizontalAlign: "right",
       cell: (u) => <UserRowActions user={u} onAction={onAction} />,
     },
@@ -179,11 +196,17 @@ export function UsersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Pengguna"
-        subtitle="Kelola semua akun pengguna dan platform admin."
+        title="Semua akun"
+        // On a phone: wrap the guidance, and don't let it push the button past the edge.
+        className="[&>:last-child]:shrink-0"
+        subtitle={
+          <span className="whitespace-normal">
+            Semua akun di Monexa, lintas organisasi. Untuk memberi akses, buka organisasinya.
+          </span>
+        }
         actions={[
           {
-            label: "Tambah pengguna",
+            label: "Tambah akun",
             variant: "primary",
             icon: <UserPlus className="size-4" />,
             onClick: () => openModal("create"),
@@ -191,7 +214,7 @@ export function UsersPage() {
         ]}
       />
       <div className="max-w-sm">
-        <ListSearchInput value={search} onChange={setSearch} label="Cari pengguna" />
+        <ListSearchInput value={search} onChange={setSearch} label="Cari akun" />
       </div>
 
       {users.isError && (
@@ -209,7 +232,7 @@ export function UsersPage() {
           )}
         </div>
       ) : items.length === 0 && !users.isError ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">Belum ada pengguna.</p>
+        <p className="py-10 text-center text-sm text-muted-foreground">Belum ada akun.</p>
       ) : isMobile ? (
         <MobileCardList
           items={items}
@@ -226,9 +249,11 @@ export function UsersPage() {
               }
               collapsible
               rows={[
-                { label: "Peran platform", value: <RoleCell user={u} /> },
+                { label: "Organisasi", value: <OrgsCell user={u} /> },
+                ...(u.isPlatformAdmin
+                  ? [{ label: "Peran platform", value: "Admin platform" }]
+                  : []),
                 { label: "Status", value: <StatusCell user={u} /> },
-                { label: "Dibuat", value: formatDate(u.createdAt) },
               ]}
               footer={<UserRowActions user={u} onAction={onAction} />}
             />
@@ -238,6 +263,7 @@ export function UsersPage() {
         <DataTable
           columns={columns}
           data={items}
+          freezeRightColCount={1}
           getRowId={(u) => u.id}
           pagination={{
             total,
@@ -254,6 +280,7 @@ export function UsersPage() {
         onClose={() => closeModal()}
         onSubmit={(values) => create.mutate(values, { onSuccess: () => closeModal() })}
       />
+      <UserDetailModal user={detail} onClose={() => closeModal()} />
       <ConfirmActionModal
         open={confirm !== null}
         title={copy?.title ?? ""}
@@ -269,6 +296,7 @@ export function UsersPage() {
         title={secret?.title ?? ""}
         label={secret?.label ?? ""}
         secret={secret?.value ?? ""}
+        note={secret?.note}
         onClose={() => setSecret(null)}
       />
     </div>

@@ -305,7 +305,7 @@ describe("AppDetailPage", () => {
       );
       const dialog = await screen.findByRole("dialog");
       expect(dialog).toHaveTextContent("billing:read");
-      expect(dialog).toHaveTextContent("Permission juga dihapus dari semua role.");
+      expect(dialog).toHaveTextContent("Permission juga dihapus dari semua peran.");
       expect(actions.removePermissionAction).not.toHaveBeenCalled();
       await userEvent.click(within(dialog).getByRole("button", { name: "Hapus" }));
       await waitFor(() =>
@@ -318,8 +318,8 @@ describe("AppDetailPage", () => {
   describe("Role tab", () => {
     it("shows role cards, an empty state, and the load error", async () => {
       renderPage();
-      await openTab("Role");
-      const card = await screen.findByRole("region", { name: "Role Kasir" });
+      await openTab("Peran");
+      const card = await screen.findByRole("region", { name: "Peran Kasir" });
       expect(within(card).getByText("Kasir toko")).toBeInTheDocument();
       expect(within(card).getByText("1 permission Terpilih")).toBeInTheDocument();
     });
@@ -327,15 +327,15 @@ describe("AppDetailPage", () => {
     it("shows an empty state", async () => {
       actions.listRolesAction.mockResolvedValue(ok([]));
       renderPage();
-      await openTab("Role");
-      expect(await screen.findByText("Belum ada role")).toBeInTheDocument();
+      await openTab("Peran");
+      expect(await screen.findByText("Belum ada peran")).toBeInTheDocument();
     });
 
     it("creates a role", async () => {
       actions.createRoleAction.mockResolvedValue(ok(kasir));
       renderPage();
-      await openTab("Role");
-      await userEvent.click(await screen.findByRole("button", { name: "Tambah role" }));
+      await openTab("Peran");
+      await userEvent.click(await screen.findByRole("button", { name: "Tambah peran" }));
       const dialog = await screen.findByRole("dialog");
       await userEvent.type(within(dialog).getByLabelText("Nama"), "Supervisor");
       await userEvent.type(within(dialog).getByLabelText("Deskripsi (opsional)"), "Pengawas");
@@ -353,8 +353,8 @@ describe("AppDetailPage", () => {
     it("renames a role", async () => {
       actions.updateRoleAction.mockResolvedValue(ok(kasir));
       renderPage();
-      await openTab("Role");
-      await userEvent.click(await screen.findByRole("button", { name: "Ubah role Kasir" }));
+      await openTab("Peran");
+      await userEvent.click(await screen.findByRole("button", { name: "Ubah peran Kasir" }));
       const dialog = await screen.findByRole("dialog");
       const name = within(dialog).getByLabelText("Nama");
       expect(name).toHaveValue("Kasir");
@@ -372,8 +372,8 @@ describe("AppDetailPage", () => {
     it("sends an empty string to clear a role description (omitting it would keep the old one)", async () => {
       actions.updateRoleAction.mockResolvedValue(ok(kasir));
       renderPage();
-      await openTab("Role");
-      await userEvent.click(await screen.findByRole("button", { name: "Ubah role Kasir" }));
+      await openTab("Peran");
+      await userEvent.click(await screen.findByRole("button", { name: "Ubah peran Kasir" }));
       const dialog = await screen.findByRole("dialog");
       await userEvent.clear(within(dialog).getByLabelText("Deskripsi (opsional)"));
       await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
@@ -387,8 +387,8 @@ describe("AppDetailPage", () => {
 
     it("refuses a role description over 300 characters", async () => {
       renderPage();
-      await openTab("Role");
-      await userEvent.click(await screen.findByRole("button", { name: "Tambah role" }));
+      await openTab("Peran");
+      await userEvent.click(await screen.findByRole("button", { name: "Tambah peran" }));
       const dialog = await screen.findByRole("dialog");
       await userEvent.type(within(dialog).getByLabelText("Nama"), "Supervisor");
       await userEvent.click(within(dialog).getByLabelText("Deskripsi (opsional)"));
@@ -402,8 +402,8 @@ describe("AppDetailPage", () => {
     it("deletes a role after a confirmation", async () => {
       actions.deleteRoleAction.mockResolvedValue(ok(null));
       renderPage();
-      await openTab("Role");
-      await userEvent.click(await screen.findByRole("button", { name: "Hapus role Kasir" }));
+      await openTab("Peran");
+      await userEvent.click(await screen.findByRole("button", { name: "Hapus peran Kasir" }));
       const dialog = await screen.findByRole("dialog");
       expect(dialog).toHaveTextContent("Kasir");
       expect(actions.deleteRoleAction).not.toHaveBeenCalled();
@@ -414,8 +414,8 @@ describe("AppDetailPage", () => {
     it("sets a role's permissions from the catalog", async () => {
       actions.setRolePermissionsAction.mockResolvedValue(ok(kasir));
       renderPage();
-      await openTab("Role");
-      const card = await screen.findByRole("region", { name: "Role Kasir" });
+      await openTab("Peran");
+      const card = await screen.findByRole("region", { name: "Peran Kasir" });
       const save = within(card).getByRole("button", { name: "Simpan permission" });
       expect(save).toBeDisabled();
       await userEvent.click(within(card).getByRole("button", { name: "Permission" }));

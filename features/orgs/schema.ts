@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { pageOf } from "@/features/admin-shared/schema";
+import { nameSchema } from "@/features/admin-shared/validation";
 import { logoMetaSchema, orgThemeSchema } from "@/features/branding/schema";
 
 export const orgSchema = z.object({
@@ -12,6 +13,8 @@ export const orgSchema = z.object({
   logo: logoMetaSchema.nullable().optional(),
   logoDark: logoMetaSchema.nullable().optional(),
   theme: orgThemeSchema.optional(),
+  memberCount: z.number().optional(),
+  enabledAppCount: z.number().optional(),
 });
 
 export const orgsPageSchema = pageOf(orgSchema);
@@ -43,12 +46,12 @@ export type OrgAppToggle = z.infer<typeof orgAppToggleSchema>;
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const orgFormSchema = z.object({
-  name: z.string().trim().min(1, "Nama wajib diisi"),
+  name: nameSchema,
   slug: z
     .string()
-    .min(1, "Slug wajib diisi")
-    .max(63, "Slug maksimal 63 karakter")
-    .regex(SLUG_PATTERN, "Slug hanya boleh huruf kecil, angka, dan tanda hubung (-)."),
+    .min(1, "Kode organisasi wajib diisi")
+    .max(63, "Kode organisasi maksimal 63 karakter")
+    .regex(SLUG_PATTERN, "Kode organisasi hanya boleh huruf kecil, angka, dan tanda hubung (-)."),
 });
 export type OrgFormValues = z.infer<typeof orgFormSchema>;
 

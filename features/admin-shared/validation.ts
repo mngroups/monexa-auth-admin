@@ -13,6 +13,24 @@ export function parseInput<S extends z.ZodType>(schema: S, value: unknown): z.ou
 
 export const idSchema = z.uuid();
 
+/** A person's or an organization's name, as the BE takes it. */
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(1, "Nama wajib diisi")
+  .max(120, "Nama maksimal 120 karakter");
+
+/** An optional username: empty, or what the BE takes. */
+export const usernameSchema = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || value.length >= 3, "Username minimal 3 karakter")
+  .refine((value) => value.length <= 50, "Username maksimal 50 karakter")
+  .refine(
+    (value) => /^[A-Za-z0-9._-]*$/.test(value),
+    "Username hanya boleh huruf, angka, titik, garis bawah, dan tanda hubung"
+  );
+
 /** Mirrors the BE's `pageQuery` (page >= 1, pageSize 1..100). */
 export const pageParamsSchema = z
   .object({

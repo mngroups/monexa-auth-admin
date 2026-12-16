@@ -7,6 +7,8 @@ type OneTimeSecretModalProps = {
   title: string;
   label: string;
   secret: string;
+  /** What to do next, under the secret. */
+  note?: string;
   onClose: () => void;
 };
 
@@ -19,6 +21,7 @@ export function OneTimeSecretModal({
   title,
   label,
   secret,
+  note,
   onClose,
 }: OneTimeSecretModalProps) {
   async function copy() {
@@ -51,6 +54,7 @@ export function OneTimeSecretModal({
             Salin
           </Button>
         </div>
+        {note && <p className="text-sm text-muted-foreground">{note}</p>}
       </div>
     </DynamicModal>
   );

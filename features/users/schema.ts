@@ -1,6 +1,13 @@
 import { z } from "zod";
 
 import { pageOf } from "@/features/admin-shared/schema";
+import { nameSchema, usernameSchema } from "@/features/admin-shared/validation";
+
+export const userOrgSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  isActive: z.boolean(),
+});
 
 export const userSchema = z.object({
   id: z.string(),
@@ -11,6 +18,7 @@ export const userSchema = z.object({
   isPlatformAdmin: z.boolean(),
   mustChangePassword: z.boolean().optional(),
   createdAt: z.string(),
+  orgs: z.array(userOrgSchema).optional(),
 });
 
 export const usersPageSchema = pageOf(userSchema);
@@ -20,7 +28,7 @@ export type UsersPage = z.infer<typeof usersPageSchema>;
 
 export const createUserSchema = z.object({
   email: z.string().min(1, "Email wajib diisi").email("Email tidak valid"),
-  username: z.string(),
-  name: z.string().min(1, "Nama wajib diisi"),
+  username: usernameSchema,
+  name: nameSchema,
 });
 export type CreateUserValues = z.infer<typeof createUserSchema>;

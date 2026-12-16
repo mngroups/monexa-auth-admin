@@ -7,12 +7,13 @@ import { generateTemporaryPassword } from "@/features/admin-shared/actions/tempo
 import type { PageParams } from "@/features/admin-shared/schema";
 import { idSchema, pageParamsSchema, parseInput } from "@/features/admin-shared/validation";
 import { apiClient } from "@/lib/session";
-
 import {
-  type CreateMemberValues,
-  createMemberSchema,
-  type ExistingMemberValues,
-  existingMemberSchema,
+  type AddMemberValues,
+  addedMemberSchema,
+  addMemberSchema,
+  type LookupStatus,
+  lookupMemberSchema,
+  lookupResultSchema,
   type Member,
   type MembersPage,
   memberSchema,
@@ -21,19 +22,26 @@ import {
   orgRoleSchema,
   removedMemberSchema,
 } from "../schema";
+import { type MemberScope, memberScopeSchema } from "../scope";
 
-const BASE = "/api/admin/org";
+const scopeBase = (scope: unknown): string => {
+  const parsed = parseInput(memberScopeSchema, scope);
+  return parsed.kind === "org"
+    ? `/api/admin/platform/orgs/${encodeURIComponent(parsed.orgId)}`
+    : "/api/admin/org";
+};
 
 // Errors are wrapped (not thrown) so the BE's Indonesian message survives the
 // Server Action boundary in production; hooks unwrap them again.
 
 async function call<S extends z.ZodTypeAny>(
+  scope: MemberScope,
   path: string,
   init: { method: string; params?: Record<string, unknown>; body?: unknown },
   data: S
 ): Promise<z.infer<S>> {
   const res = await apiClient(
-    `${BASE}${path}`,
+    `${scopeBase(scope)}${path}`,
     {
       method: init.method,
       params: init.params,
@@ -49,10 +57,12 @@ const rolesBodySchema = z.object({ roleIds: z.array(idSchema).max(500) });
 const memberId = (value: unknown) => encodeURIComponent(parseInput(idSchema, value));
 
 export async function listMembersAction(
+  scope: MemberScope,
   params: PageParams
 ): Promise<ServerActionResult<MembersPage>> {
   return wrapServerAction(() =>
     call(
+      scope,
       "/members",
       { method: "GET", params: { ...parseInput(pageParamsSchema, params) } },
       membersPageSchema
@@ -60,55 +70,64 @@ export async function listMembersAction(
   );
 }
 
-export async function createMemberAction(
-  values: CreateMemberValues
-): Promise<ServerActionResult<{ member: Member; temporaryPassword: string }>> {
-  return wrapServerAction(async () => {
-    const input = parseInput(createMemberSchema, values);
-    const temporaryPassword = generateTemporaryPassword();
-    const member = await call(
-      "/members",
-      {
-        method: "POST",
-        body: {
-          email: input.email,
-          username: input.username || undefined,
-          name: input.name,
-          temporaryPassword,
-        },
-      },
-      memberSchema
-    );
-    return { member, temporaryPassword };
-  });
-}
-
-export async function addExistingMemberAction(
-  values: ExistingMemberValues
-): Promise<ServerActionResult<Member>> {
+export async function lookupMemberAction(
+  scope: MemberScope,
+  email: string
+): Promise<ServerActionResult<{ status: LookupStatus }>> {
   return wrapServerAction(() =>
     call(
-      "/members/existing",
-      { method: "POST", body: { email: parseInput(existingMemberSchema, values).email } },
-      memberSchema
+      scope,
+      "/members/lookup",
+      { method: "POST", body: parseInput(lookupMemberSchema, { email }) },
+      lookupResultSchema
     )
   );
 }
 
+/**
+ * Adds a person in one step, creating the account when `name` is given. The
+ * password comes back only when the API says it created the account: if the
+ * account appeared in the meantime, the generated one was never used.
+ */
+export async function addMemberAction(
+  scope: MemberScope,
+  values: AddMemberValues
+): Promise<
+  ServerActionResult<{ member: Member; created: boolean; temporaryPassword: string | null }>
+> {
+  return wrapServerAction(async () => {
+    const { email, name, username, roleIds } = parseInput(addMemberSchema, values);
+    const temporaryPassword = name ? generateTemporaryPassword() : undefined;
+    const { member, created } = await call(
+      scope,
+      "/members/add",
+      {
+        method: "POST",
+        body: { email, name, username: username || undefined, temporaryPassword, roleIds },
+      },
+      addedMemberSchema
+    );
+    return { member, created, temporaryPassword: (created && temporaryPassword) || null };
+  });
+}
+
 export async function removeMemberAction(
+  scope: MemberScope,
   userId: string
 ): Promise<ServerActionResult<{ userId: string }>> {
   return wrapServerAction(() =>
-    call(`/members/${memberId(userId)}`, { method: "DELETE" }, removedMemberSchema)
+    call(scope, `/members/${memberId(userId)}`, { method: "DELETE" }, removedMemberSchema)
   );
 }
 
 export async function setMemberActiveAction(
+  scope: MemberScope,
   userId: string,
   active: boolean
 ): Promise<ServerActionResult<Member>> {
   return wrapServerAction(() =>
     call(
+      scope,
       `/members/${memberId(userId)}/${parseInput(z.boolean(), active) ? "activate" : "deactivate"}`,
       { method: "POST" },
       memberSchema
@@ -117,22 +136,25 @@ export async function setMemberActiveAction(
 }
 
 export async function resetMemberPasswordAction(
+  scope: MemberScope,
   userId: string
 ): Promise<ServerActionResult<{ temporaryPassword: string }>> {
   return wrapServerAction(async () => {
     const path = `/members/${memberId(userId)}/reset-password`;
     const temporaryPassword = generateTemporaryPassword();
-    await call(path, { method: "POST", body: { temporaryPassword } }, memberSchema);
+    await call(scope, path, { method: "POST", body: { temporaryPassword } }, memberSchema);
     return { temporaryPassword };
   });
 }
 
 export async function setMemberRolesAction(
+  scope: MemberScope,
   userId: string,
   roleIds: string[]
 ): Promise<ServerActionResult<Member>> {
   return wrapServerAction(() =>
     call(
+      scope,
       `/members/${memberId(userId)}/roles`,
       { method: "PUT", body: parseInput(rolesBodySchema, { roleIds }) },
       memberSchema
@@ -140,6 +162,8 @@ export async function setMemberRolesAction(
   );
 }
 
-export async function listOrgRolesAction(): Promise<ServerActionResult<OrgRole[]>> {
-  return wrapServerAction(() => call("/roles", { method: "GET" }, z.array(orgRoleSchema)));
+export async function listOrgRolesAction(
+  scope: MemberScope
+): Promise<ServerActionResult<OrgRole[]>> {
+  return wrapServerAction(() => call(scope, "/roles", { method: "GET" }, z.array(orgRoleSchema)));
 }

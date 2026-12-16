@@ -4,11 +4,12 @@ import { isRedirectError } from "@mono/auth";
 import { createPermissionGate } from "@mono/auth/server";
 import { cache } from "react";
 
-import { MENU_ITEMS } from "@/features/app-shell/constants/menu-items";
+import { ORG_MENU, PLATFORM_MENU } from "@/features/app-shell/constants/menu-items";
 import { getAuthCheckAction } from "@/features/auth/actions/auth-check.actions";
 import type { Org } from "@/features/auth/schema";
 import { authFlow, hasSession } from "@/lib/session";
 
+import { ADMIN_PERMISSIONS } from "./admin";
 import { ROUTE_PERMISSIONS } from "./routes";
 
 // One GET /v1/auth/check per request, shared by the gate and the org brand.
@@ -18,11 +19,19 @@ const getAuthCheck = cache(getAuthCheckAction);
 // failing open when the check is unreachable (the BE still authorizes).
 export const { getPermissions, can, canAccessRoute, resolveLandingRoute } = createPermissionGate({
   routes: ROUTE_PERMISSIONS,
-  // Menu order is the landing order.
-  landingRoutes: MENU_ITEMS.map((item) => item.href),
+  // Menu order is the landing order. Platform-only entries come first (nobody else may open
+  // them); an entry both menus share keeps its place in the organization's.
+  landingRoutes: [...PLATFORM_MENU.filter((item) => !ORG_MENU.includes(item)), ...ORG_MENU].map(
+    (item) => item.href
+  ),
   hasSession,
   fetchPermissions: async () => (await getAuthCheck()).permissions,
 });
+
+/** Whether to send the user to the platform's screens. False while permissions are unknown. */
+export async function isPlatformAdmin(): Promise<boolean> {
+  return (await getPermissions())?.includes(ADMIN_PERMISSIONS.platformAll) ?? false;
+}
 
 /**
  * The signed-in user's id from the request-cached check (no second BE call).

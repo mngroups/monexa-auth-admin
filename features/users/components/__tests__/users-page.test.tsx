@@ -85,7 +85,7 @@ describe("UsersPage", () => {
     expect(screen.getByTestId("users-skeleton")).toBeInTheDocument();
     expect(await screen.findByText("Budi")).toBeInTheDocument();
     expect(screen.getByText("budi@x.id")).toBeInTheDocument();
-    expect(screen.getAllByText("Platform admin")).toHaveLength(2);
+    expect(screen.getAllByText("Admin platform")).toHaveLength(2);
     expect(screen.getAllByText("Aktif")).toHaveLength(2);
     expect(screen.getByText("Nonaktif")).toBeInTheDocument();
     expect(actions.listUsersAction).toHaveBeenCalledWith({ page: 1, pageSize: 10 });
@@ -94,13 +94,13 @@ describe("UsersPage", () => {
   it("shows an empty state", async () => {
     actions.listUsersAction.mockResolvedValue(ok({ items: [], page: 1, pageSize: 10, total: 0 }));
     renderPage();
-    expect(await screen.findByText("Belum ada pengguna.")).toBeInTheDocument();
+    expect(await screen.findByText("Belum ada akun.")).toBeInTheDocument();
   });
 
   it("searches by text, back on page 1", async () => {
     renderPage();
     await screen.findByText("Budi");
-    await userEvent.type(screen.getByRole("searchbox", { name: "Cari pengguna" }), "bu");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Cari akun" }), "bu");
     await waitFor(() =>
       expect(actions.listUsersAction).toHaveBeenLastCalledWith({ page: 1, pageSize: 10, q: "bu" })
     );
@@ -145,7 +145,7 @@ describe("UsersPage", () => {
     actions.createUserAction.mockResolvedValue(ok({ user: budi, temporaryPassword: PASSWORD }));
     renderPage();
     await screen.findByText("Budi");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah pengguna" }));
+    await userEvent.click(screen.getByRole("button", { name: "Tambah akun" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Email"), "baru@x.id");
     await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
@@ -170,7 +170,7 @@ describe("UsersPage", () => {
     actions.createUserAction.mockResolvedValue(fail("Email sudah terdaftar"));
     renderPage();
     await screen.findByText("Budi");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah pengguna" }));
+    await userEvent.click(screen.getByRole("button", { name: "Tambah akun" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Email"), "baru@x.id");
     await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
@@ -183,9 +183,9 @@ describe("UsersPage", () => {
     actions.setPlatformAdminAction.mockResolvedValue(ok({ ...budi, isPlatformAdmin: true }));
     renderPage();
     await openMenu("Budi");
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Jadikan platform admin" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Jadikan admin platform" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Jadikan platform admin?")).toBeInTheDocument();
+    expect(within(dialog).getByText("Jadikan admin platform?")).toBeInTheDocument();
     expect(actions.setPlatformAdminAction).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Jadikan admin" }));
     await waitFor(() => expect(actions.setPlatformAdminAction).toHaveBeenCalledWith("u2", true));
@@ -196,9 +196,9 @@ describe("UsersPage", () => {
     actions.setPlatformAdminAction.mockResolvedValue(ok({ ...siti, isPlatformAdmin: false }));
     renderPage();
     await openMenu("Siti");
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Cabut platform admin" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Cabut admin platform" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Cabut platform admin?")).toBeInTheDocument();
+    expect(within(dialog).getByText("Cabut admin platform?")).toBeInTheDocument();
     expect(within(dialog).getByText(/Siti/)).toBeInTheDocument();
     expect(actions.setPlatformAdminAction).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Cabut" }));
@@ -209,7 +209,7 @@ describe("UsersPage", () => {
   it("cancelling the revoke confirmation does nothing", async () => {
     renderPage();
     await openMenu("Siti");
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Cabut platform admin" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Cabut admin platform" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Batal" }));
     await dialogClosed();
@@ -220,7 +220,7 @@ describe("UsersPage", () => {
     actions.setPlatformAdminAction.mockResolvedValue(fail("Minimal satu platform admin"));
     renderPage();
     await openMenu("Siti");
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Cabut platform admin" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Cabut admin platform" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Cabut" }));
     expect(await screen.findByText("Minimal satu platform admin")).toBeInTheDocument();
@@ -280,7 +280,7 @@ describe("UsersPage", () => {
     expect(screen.queryByRole("button", { name: "Aksi untuk Budi" })).not.toBeInTheDocument();
     await openMenu("Siti");
     expect(await screen.findByRole("menuitem", { name: "Aktifkan" })).toBeInTheDocument();
-    for (const name of ["Reset password", "Jadikan platform admin", "Cabut platform admin"]) {
+    for (const name of ["Reset password", "Jadikan admin platform", "Cabut admin platform"]) {
       expect(screen.queryByRole("menuitem", { name })).not.toBeInTheDocument();
     }
   });
@@ -292,5 +292,83 @@ describe("UsersPage", () => {
     await userEvent.click(screen.getAllByRole("button", { expanded: false })[1]);
     expect(await screen.findByRole("button", { name: "Aksi untuk Budi" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Aksi untuk Saya Admin" })).not.toBeInTheDocument();
+  });
+
+  const orgs = (...names: string[]) =>
+    names.map((name, i) => ({ id: `o${i + 1}`, name, isActive: i !== 1 }));
+  const withOrgs = (names: string[]) =>
+    actions.listUsersAction.mockResolvedValue(
+      ok({ items: [{ ...budi, orgs: orgs(...names) }], page: 1, pageSize: 10, total: 1 })
+    );
+
+  it.each([
+    [[], "Belum tergabung"],
+    [["PT A"], "PT A"],
+    [["PT A", "PT B"], "PT A, PT B"],
+    [["PT A", "PT B", "PT C", "PT D"], "PT A, PT B +2"],
+  ])("shows two organizations, then '+N', or 'Belum tergabung' (%s)", async (names, text) => {
+    withOrgs(names);
+    renderPage();
+    expect(await screen.findByRole("cell", { name: text })).toBeInTheDocument();
+  });
+
+  it("links each organization in the account detail to /orgs/<id>?tab=anggota", async () => {
+    withOrgs(["PT A", "PT B", "PT C"]);
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Lihat detail" }));
+    const dialog = await screen.findByRole("dialog", { name: "Budi" });
+    expect(window.location.search).toBe("?modal=detail&target=u2");
+    const links = within(dialog).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "/orgs/o1?tab=anggota",
+      "/orgs/o2?tab=anggota",
+      "/orgs/o3?tab=anggota",
+    ]);
+    expect(within(dialog).getAllByText("Keanggotaan nonaktif")).toHaveLength(1);
+    expect(within(dialog).getByText("budi@x.id")).toBeInTheDocument();
+    expect(within(dialog).getByText("Dibuat").nextElementSibling).toHaveTextContent("2026");
+  });
+
+  it("keeps the table to the columns that fit beside the fixed action column", async () => {
+    renderPage();
+    await screen.findByText("Budi");
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
+      "Nama / email",
+      "Organisasi",
+      "Status",
+      "Aksi",
+    ]);
+  });
+
+  it("drops a detail link whose account is not on the loaded page", async () => {
+    window.history.replaceState(null, "", "/?modal=detail&target=ghost");
+    renderPage();
+    await screen.findByText("Budi");
+    await waitFor(() => expect(window.location.search).toBe(""));
+  });
+
+  it("says what is wrong with a username that has a space", async () => {
+    renderPage();
+    await screen.findByText("Budi");
+    await userEvent.click(screen.getByRole("button", { name: "Tambah akun" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Username (opsional)"), "budi s");
+    expect(await within(dialog).findByText(/^Username hanya boleh/)).toBeInTheDocument();
+  });
+
+  it("says a new account belongs to no organization yet", async () => {
+    actions.createUserAction.mockResolvedValue(ok({ user: budi, temporaryPassword: PASSWORD }));
+    renderPage();
+    await screen.findByText("Budi");
+    await userEvent.click(screen.getByRole("button", { name: "Tambah akun" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Email"), "baru@x.id");
+    await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
+    expect(
+      await screen.findByText(
+        "Akun ini belum tergabung di organisasi mana pun. Tambahkan dari halaman organisasinya."
+      )
+    ).toBeInTheDocument();
   });
 });

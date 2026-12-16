@@ -79,6 +79,16 @@ describe("HandbookPage", () => {
     expect(within(second).queryByRole("link", { name: /Buka halaman/ })).not.toBeInTheDocument();
   });
 
+  it("sends a platform admin to the organizations instead of the org admin's own page", () => {
+    const sections = [{ ...SECTIONS[0], platformHref: "/orgs" }] as HandbookSection[];
+    const href = () => screen.getByRole("link", { name: /Buka halaman/ }).getAttribute("href");
+    const { unmount } = renderPage(<HandbookPage sections={sections} />);
+    expect(href()).toBe("/boleh");
+    unmount();
+    renderPage(<HandbookPage sections={sections} />, ["platform:all"]);
+    expect(href()).toBe("/orgs");
+  });
+
   it("filters by the search box and shows an empty state", () => {
     renderPage(<HandbookPage sections={SECTIONS} />);
     const search = screen.getByRole("searchbox", { name: "Cari panduan" });

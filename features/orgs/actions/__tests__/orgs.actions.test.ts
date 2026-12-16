@@ -270,3 +270,27 @@ describe("org mutations", () => {
     expect(postLogo).not.toHaveBeenCalled();
   });
 });
+
+describe("getOrgAction", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("reads one organization with its counts and public logo url", async () => {
+    apiClient.mockResolvedValue(
+      ok({ ...org, logo: { etag: "e1", updatedAt: "t" }, memberCount: 3, enabledAppCount: 2 })
+    );
+    const res = await actions.getOrgAction(org.id);
+    expect(res).toMatchObject({
+      ok: true,
+      data: { id: org.id, memberCount: 3, enabledAppCount: 2, logoDarkUrl: null },
+    });
+    expect((res as { data: { logoUrl: string } }).data.logoUrl).toContain(
+      "https://auth.example.id"
+    );
+    expect(apiClient.mock.calls[0]?.[0]).toBe(`/api/admin/platform/orgs/${org.id}`);
+  });
+
+  it("refuses an id that is not a UUID", async () => {
+    expect(await actions.getOrgAction("../apps")).toMatchObject({ ok: false });
+    expect(apiClient).not.toHaveBeenCalled();
+  });
+});

@@ -52,7 +52,7 @@ const file = (name: string, type: string, bytes = 1000) =>
 
 function renderPage() {
   return renderWithProviders(
-    <ActiveOrgProvider orgId="o1">
+    <ActiveOrgProvider orgId="o1" orgName="PT A">
       <BrandingPage />
     </ActiveOrgProvider>
   );
@@ -76,7 +76,7 @@ describe("BrandingPage", () => {
     await screen.findByRole("group", { name: LIGHT });
     expect(light().getByText(/belum ada logo/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Hapus logo/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/AUTH_ORG_HINT=acme/)).toBeInTheDocument();
+    expect(screen.queryByText(/AUTH_ORG_HINT/)).not.toBeInTheDocument();
     expect(screen.getByText(/5 menit/)).toBeInTheDocument();
   });
 
@@ -246,22 +246,15 @@ describe("BrandingPage", () => {
     );
   });
 
-  it("previews the login card with the dark logo, falling back to the default", async () => {
-    actions.getBrandingAction.mockResolvedValue(ok(withBoth));
-    const { unmount } = renderPage();
-    const login = await screen.findByRole("img", { name: "Logo di halaman login" });
-    expect(login).toHaveAttribute("src", withBoth.logoUrl);
-    expect(screen.getByRole("img", { name: "Logo di mode gelap" })).toHaveAttribute(
-      "src",
-      withBoth.logoDarkUrl
+  it("titles the page 'Tampilan PT A' and previews the sign-in page with its logo", async () => {
+    actions.getBrandingAction.mockResolvedValue(
+      ok({ ...withLogo, theme: { mode: "light", heroColor: "#7c3aed" } })
     );
-    unmount();
-    actions.getBrandingAction.mockResolvedValue(ok(withLogo));
     renderPage();
-    expect(await screen.findByRole("img", { name: "Logo di mode gelap" })).toHaveAttribute(
-      "src",
-      withLogo.logoUrl
-    );
+    expect(screen.getByRole("heading", { level: 1, name: "Tampilan PT A" })).toBeInTheDocument();
+    const preview = await screen.findByTestId("login-preview");
+    expect(preview.style.getPropertyValue("--brand")).toBe("#7c3aed");
+    expect(preview.querySelector("img")).toHaveAttribute("src", withLogo.logoUrl);
   });
 
   describe("theme", () => {

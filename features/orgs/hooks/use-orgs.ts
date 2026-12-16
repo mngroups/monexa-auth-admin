@@ -1,6 +1,6 @@
 "use client";
 
-import { unwrapServerAction } from "@mono/auth";
+import { ApiError, unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -9,10 +9,12 @@ import { useActiveOrgId } from "@/features/admin-shared/hooks/use-active-org";
 import type { PageParams } from "@/features/admin-shared/schema";
 import { SWITCHER_ORGS_KEY } from "@/features/app-shell/components/org-switcher";
 import type { LogoVariant, OrgTheme } from "@/features/branding/schema";
+import { MEMBERS_KEY, ORG_ROLES_KEY } from "@/features/members/scope";
 import { toast } from "@/lib/toast";
 
 import {
   createOrgAction,
+  getOrgAction,
   listOrgAppsAction,
   listOrgsAction,
   removeOrgLogoAction,
@@ -36,6 +38,16 @@ export function useOrgs(params: PageParams, options: { staleTime: number; enable
     enabled: options.enabled ?? true,
     placeholderData: (prev) => prev,
     staleTime: options.staleTime,
+  });
+}
+
+/** One organization. Kept under `ORGS_KEY` so every org mutation refreshes it too. */
+export function useOrg(id: string) {
+  const orgId = useActiveOrgId();
+  return useQuery({
+    queryKey: [...ORGS_KEY, orgId, "detail", id],
+    queryFn: async () => unwrapServerAction(await getOrgAction(id)),
+    staleTime: 0,
   });
 }
 
@@ -63,8 +75,13 @@ function useOrgMutationOptions(successMessage?: string) {
 }
 
 export function useCreateOrg() {
+  const options = useOrgMutationOptions("Organisasi dibuat.");
   return useMutation({
-    ...useOrgMutationOptions("Organisasi dibuat."),
+    ...options,
+    // A taken code is shown beside its field.
+    onError: (error: unknown) => {
+      if (!(error instanceof ApiError && error.status === 409)) options.onError(error);
+    },
     mutationFn: async (values: OrgFormValues) => unwrapServerAction(await createOrgAction(values)),
   });
 }
@@ -106,8 +123,14 @@ export function useSetOrgApp(targetOrgId: string) {
   return useMutation({
     mutationFn: async (v: { appId: string; enabled: boolean }) =>
       unwrapServerAction(await setOrgAppAction(targetOrgId, v.appId, v.enabled)),
-    onSuccess: async () =>
-      queryClient.invalidateQueries({ queryKey: [...ORG_APPS_KEY, orgId, targetOrgId] }),
+    // Roles belong to apps, so the assignable roles and the members' roles change as well.
+    onSuccess: async () => {
+      await Promise.all(
+        [[...ORG_APPS_KEY, orgId, targetOrgId], ORGS_KEY, ORG_ROLES_KEY, MEMBERS_KEY].map(
+          (queryKey) => queryClient.invalidateQueries({ queryKey })
+        )
+      );
+    },
     onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
 }

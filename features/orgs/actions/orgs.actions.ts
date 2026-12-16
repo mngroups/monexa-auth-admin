@@ -28,6 +28,7 @@ import {
   type OrgApp,
   type OrgAppToggle,
   type OrgFormValues,
+  type OrgListItem,
   type OrgsListPage,
   type OrgUpdateValues,
   orgAppsSchema,
@@ -68,6 +69,12 @@ const orgUpdateSchema = orgFormSchema
   .strict()
   .refine((v) => Object.keys(v).length > 0);
 
+const withLogoUrls = (org: Org): OrgListItem => ({
+  ...org,
+  logoUrl: buildLogoUrl(org.slug, org.logo),
+  logoDarkUrl: buildLogoUrl(org.slug, org.logoDark, "dark"),
+});
+
 export async function listOrgsAction(
   params: PageParams
 ): Promise<ServerActionResult<OrgsListPage>> {
@@ -79,13 +86,15 @@ export async function listOrgsAction(
     );
     return {
       ...page,
-      items: page.items.map((org) => ({
-        ...org,
-        logoUrl: buildLogoUrl(org.slug, org.logo),
-        logoDarkUrl: buildLogoUrl(org.slug, org.logoDark, "dark"),
-      })),
+      items: page.items.map(withLogoUrls),
     };
   });
+}
+
+export async function getOrgAction(orgId: string): Promise<ServerActionResult<OrgListItem>> {
+  return wrapServerAction(async () =>
+    withLogoUrls(await call(`/${id(orgId)}`, { method: "GET" }, orgSchema))
+  );
 }
 
 export async function createOrgAction(values: OrgFormValues): Promise<ServerActionResult<Org>> {

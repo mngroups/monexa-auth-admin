@@ -1,21 +1,21 @@
 # Monexa Admin
 
 Admin UI for [monexa-auth](../monexa-auth): org admins manage members, roles, activity and branding;
-platform admins manage orgs, apps and users. It signs in through monexa-auth (SSO) and talks to its
+platform admins manage every org, app and account. It signs in through monexa-auth (SSO) and talks to its
 `/v1/auth/*` and `/api/admin/*` endpoints through Server Actions. Menu and route access follow the
 permissions returned by `GET /v1/auth/check` (`platform:all`, `org.member:manage`, `org.role:assign`,
 `org.activity:view`, `org.branding:manage`).
 
 ## Screens
 
-| Route       | Who                                 | What                                                                                |
-| ----------- | ----------------------------------- | ----------------------------------------------------------------------------------- |
-| `/members`  | `org.member:manage`, platform admin | Org members: add, roles, activate/deactivate, reset password                        |
-| `/branding` | `org.branding:manage`, platform     | Org logo, app theme, login branding                                                 |
-| `/activity` | `org.activity:view`, platform admin | Org activity log                                                                    |
-| `/orgs`     | platform admin                      | Organizations                                                                       |
-| `/apps`     | platform admin                      | Apps, their roles/permissions, org access and client secrets                        |
-| `/users`    | platform admin                      | All users: create, activate/deactivate, reset password, grant/revoke platform admin |
+| Route       | Who                                 | What                                                                                                                       |
+| ----------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `/members`  | `org.member:manage`                 | People in the org signed in to: add, access, activate/deactivate, reset password                                           |
+| `/branding` | `org.branding:manage`               | That org's logos and theme, also used on its sign-in page                                                                  |
+| `/activity` | `org.activity:view`, platform admin | Admin activity: the org's own, or every org's for a platform admin                                                         |
+| `/orgs`     | platform admin                      | Organizations. `/orgs/new` guides through name, apps and first person; `/orgs/[id]` holds members, apps, branding and info |
+| `/apps`     | platform admin                      | Apps, their roles/permissions and client secrets                                                                           |
+| `/users`    | platform admin                      | Every account and the orgs it belongs to: create, activate/deactivate, reset password, grant/revoke platform admin         |
 
 Temporary passwords and client secrets are generated server-side and shown once in a modal; they are
 never stored in a cache, URL or storage. Destructive actions (including password reset) ask for
@@ -80,6 +80,11 @@ configured on the monexa-auth side. The mechanism lives in `createAuthFlow` from
 The active org shows at the top of the shell; users with several orgs switch from a dropdown
 (`switchOrgAction` issues new tokens, then the page reloads). Renaming the active org on the
 Organizations page refreshes the shell.
+
+Platform admins get their own menu and no org switcher: they manage any org from its page
+(`/orgs/[id]`), whichever org they signed in to, and `/members` and `/branding` send them to `/orgs`.
+The same member, access and branding components serve both: `features/members/scope.ts` says whether
+a call goes to the token's org (`/api/admin/org/*`) or to one by id (`/api/admin/platform/orgs/:id/*`).
 
 ## Scripts
 

@@ -40,8 +40,8 @@ export function RoleFormModal({
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      title={role ? "Ubah role" : "Tambah role"}
-      description="Permission role diatur dari kartu role setelah dibuat."
+      title={role ? "Ubah peran" : "Tambah peran"}
+      description="Permission diatur dari kartu peran setelah dibuat."
       confirmLabel="Simpan"
       onConfirm={form.handleSubmit(onSubmit)}
       confirmDisabled={!(isValid && isDirty) || pending}

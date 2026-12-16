@@ -148,7 +148,7 @@ export function useRemovePermission(appId: string) {
 
 export function useCreateRole(appId: string) {
   return useMutation({
-    ...useAppMutationOptions("Role dibuat."),
+    ...useAppMutationOptions("Peran dibuat."),
     mutationFn: async (v: { name: string; description?: string }) =>
       unwrapServerAction(await createRoleAction(appId, v)),
   });
@@ -156,7 +156,7 @@ export function useCreateRole(appId: string) {
 
 export function useUpdateRole(appId: string) {
   return useMutation({
-    ...useAppMutationOptions("Role disimpan."),
+    ...useAppMutationOptions("Peran disimpan."),
     mutationFn: async (v: { roleId: string; name: string; description?: string }) =>
       unwrapServerAction(
         await updateRoleAction(appId, v.roleId, { name: v.name, description: v.description })
@@ -166,14 +166,14 @@ export function useUpdateRole(appId: string) {
 
 export function useDeleteRole(appId: string) {
   return useMutation({
-    ...useAppMutationOptions("Role dihapus."),
+    ...useAppMutationOptions("Peran dihapus."),
     mutationFn: async (roleId: string) => unwrapServerAction(await deleteRoleAction(appId, roleId)),
   });
 }
 
 export function useSetRolePermissions(appId: string) {
   return useMutation({
-    ...useAppMutationOptions("Permission role disimpan."),
+    ...useAppMutationOptions("Permission peran disimpan."),
     mutationFn: async (v: { roleId: string; permissions: string[] }) =>
       unwrapServerAction(await setRolePermissionsAction(appId, v.roleId, v.permissions)),
   });

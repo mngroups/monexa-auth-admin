@@ -1,12 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const actions = vi.hoisted(() => ({ listOrgsAction: vi.fn() }));
+const actions = vi.hoisted(() => ({
+  listOrgsAction: vi.fn(),
+  getOrgAction: vi.fn(),
+  setOrgAppAction: vi.fn(),
+}));
 vi.mock("../../actions/orgs.actions", () => actions);
 
-const { useOrgs } = await import("../use-orgs");
+const { useOrg, useOrgs, useSetOrgApp } = await import("../use-orgs");
 
 const params = { page: 1, pageSize: 10 };
 
@@ -50,5 +54,30 @@ describe("useOrgs staleTime", () => {
   it("stays idle when disabled", () => {
     renderHook(() => useOrgs(params, { staleTime: 0, enabled: false }), { wrapper: setup() });
     expect(actions.listOrgsAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("useSetOrgApp", () => {
+  it("refreshes the organization and the list after an app change", async () => {
+    vi.clearAllMocks();
+    actions.listOrgsAction.mockResolvedValue({
+      ok: true,
+      data: { items: [], page: 1, pageSize: 10, total: 0 },
+    });
+    actions.getOrgAction.mockResolvedValue({ ok: true, data: { id: "o1" } });
+    actions.setOrgAppAction.mockResolvedValue({ ok: true, data: { enabled: true } });
+    const { result } = renderHook(
+      () => ({
+        list: useOrgs(params, { staleTime: 60_000 }),
+        org: useOrg("o1"),
+        toggle: useSetOrgApp("o1"),
+      }),
+      { wrapper: setup() }
+    );
+    await waitFor(() => expect(result.current.org.isSuccess).toBe(true));
+    await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
+    await act(() => result.current.toggle.mutateAsync({ appId: "a1", enabled: true }));
+    await waitFor(() => expect(actions.getOrgAction).toHaveBeenCalledTimes(2));
+    expect(actions.listOrgsAction).toHaveBeenCalledTimes(2);
   });
 });

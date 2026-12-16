@@ -1,50 +1,51 @@
 "use client";
 
-import { usePermissions } from "@mono/auth/react";
-import { type AppShellItem, filterAppShellMenu, AppShell as MonoAppShell } from "@mono/ui";
+import { AppShell as MonoAppShell } from "@mono/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import type { Org } from "@/features/auth/schema";
 import { COOKIES } from "@/lib/app-config";
+import { ADMIN_PERMISSIONS } from "@/lib/permissions/admin";
 
-import { HANDBOOK_ITEM, MENU_ITEMS } from "../constants/menu-items";
+import { HANDBOOK_ITEM, menuFor } from "../constants/menu-items";
 import { AppLogo, AppMark, OrgSwitcher } from "./org-switcher";
 
 export function AppShell({
   children,
   defaultOpen,
   userName,
+  permissions,
   org = null,
   orgCount = 0,
 }: {
   children: ReactNode;
   defaultOpen: boolean;
   userName: string;
+  /** Null while unknown: the check failed. */
+  permissions: string[] | null;
   /** The token's active org; null shows the app name. */
   org?: Org | null;
   orgCount?: number;
 }) {
   const pathname = usePathname();
-  const { canAccessRoute } = usePermissions();
   const { logout } = useAuth();
-  const gated = filterAppShellMenu(MENU_ITEMS, canAccessRoute);
-  const menu = [...gated, HANDBOOK_ITEM];
-  const bottomNav = gated
-    .filter((item): item is AppShellItem => !("children" in item))
-    .map(({ href, label, icon }) => ({ href, label, icon }));
+  const entries = menuFor(permissions);
+  // A platform admin works from each organization's page; the active one means nothing to them.
+  const isPlatformAdmin = permissions?.includes(ADMIN_PERMISSIONS.platformAll) ?? false;
+  const bottomNav = entries.map(({ href, label, icon }) => ({ href, label, icon }));
 
   return (
     <MonoAppShell
-      menu={menu}
+      menu={[...entries, HANDBOOK_ITEM]}
       bottomNav={bottomNav}
       pathname={pathname}
       linkComponent={Link}
       brand={
         <div className="flex min-w-0 flex-col items-start gap-4">
           <AppLogo />
-          <OrgSwitcher org={org} orgCount={orgCount} />
+          {!isPlatformAdmin && <OrgSwitcher org={org} orgCount={orgCount} />}
         </div>
       }
       brandMark={<AppMark />}

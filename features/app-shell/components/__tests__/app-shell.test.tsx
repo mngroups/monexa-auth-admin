@@ -15,12 +15,26 @@ vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
   usePathname: () => pathname,
 }));
+vi.mock("../org-switcher", () => ({
+  AppLogo: () => null,
+  AppMark: () => null,
+  OrgSwitcher: ({ org }: { org: { name: string } | null }) => <span>switcher:{org?.name}</span>,
+}));
 vi.mock("@mono/ui", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@mono/ui")>();
   return {
     ...actual,
-    AppShell: ({ menu, bottomNav, onLogout, onOpenChange, pathname, children }: AppShellProps) => (
+    AppShell: ({
+      menu,
+      bottomNav,
+      brand,
+      onLogout,
+      onOpenChange,
+      pathname,
+      children,
+    }: AppShellProps) => (
       <div data-pathname={pathname}>
+        {brand}
         <nav aria-label="Menu">
           {menu.map((item) => (
             <span key={item.label}>{item.label}</span>
@@ -48,7 +62,13 @@ const { AppShell } = await import("../app-shell");
 function renderShell(permissions: string[] | null) {
   return render(
     <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
-      <AppShell defaultOpen userName="budi">
+      <AppShell
+        defaultOpen
+        userName="budi"
+        permissions={permissions}
+        org={{ id: "o1", name: "PT A" }}
+        orgCount={2}
+      >
         <p>page</p>
       </AppShell>
     </PermissionsProvider>
@@ -68,17 +88,8 @@ describe("AppShell", () => {
       .map((el) => el.textContent);
 
   it("renders the accessible menu, mobile tab and page", () => {
-    renderShell(Object.values(ADMIN_PERMISSIONS));
+    renderShell(["org.member:manage"]);
     expect(screen.getByText("page")).toBeInTheDocument();
-    expect(menuLabels()).toEqual([
-      "Anggota",
-      "Branding",
-      "Aktivitas",
-      "Organisasi",
-      "Aplikasi",
-      "Pengguna",
-      "Handbook",
-    ]);
     expect(
       within(screen.getByRole("navigation", { name: "Navigasi mobile" })).getByText("Anggota")
     ).toBeInTheDocument();
@@ -88,22 +99,52 @@ describe("AppShell", () => {
     );
   });
 
-  it("shows an org admin only the entries their permissions open", () => {
+  it.each([[["platform:all"]], [Object.values(ADMIN_PERMISSIONS)]])(
+    "gives a platform admin Organisasi, Semua akun, Aplikasi, Aktivitas, even with an org role too",
+    (permissions) => {
+      renderShell(permissions);
+      expect(menuLabels()).toEqual([
+        "Organisasi",
+        "Semua akun",
+        "Aplikasi",
+        "Aktivitas",
+        "Handbook",
+      ]);
+    }
+  );
+
+  it("gives an org admin only Anggota, Tampilan, Aktivitas, as permitted", () => {
+    const { unmount } = renderShell([
+      "org.member:manage",
+      "org.branding:manage",
+      "org.activity:view",
+    ]);
+    expect(menuLabels()).toEqual(["Anggota", "Tampilan", "Aktivitas", "Handbook"]);
+    unmount();
     renderShell(["org.member:manage", "org.activity:view"]);
     expect(menuLabels()).toEqual(["Anggota", "Aktivitas", "Handbook"]);
   });
 
-  it("shows a platform admin every entry", () => {
-    renderShell(["platform:all"]);
+  it("hides the switcher for platform admins and keeps it for org admins", () => {
+    const { unmount } = renderShell(["platform:all", "org.member:manage"]);
+    expect(screen.queryByText(/switcher:/)).not.toBeInTheDocument();
+    unmount();
+    renderShell(["org.member:manage"]);
+    expect(screen.getByText("switcher:PT A")).toBeInTheDocument();
+  });
+
+  it("offers every entry once, and the switcher, while permissions are unknown", () => {
+    renderShell(null);
     expect(menuLabels()).toEqual([
-      "Anggota",
-      "Branding",
-      "Aktivitas",
       "Organisasi",
+      "Semua akun",
       "Aplikasi",
-      "Pengguna",
+      "Aktivitas",
+      "Anggota",
+      "Tampilan",
       "Handbook",
     ]);
+    expect(screen.getByText("switcher:PT A")).toBeInTheDocument();
   });
 
   it("leaves only the Handbook for a user without permissions", () => {

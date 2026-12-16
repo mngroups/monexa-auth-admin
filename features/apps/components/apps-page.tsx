@@ -87,7 +87,7 @@ export function AppsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Aplikasi"
-        subtitle="Kelola aplikasi OAuth, permission, dan rolenya."
+        subtitle="Kelola aplikasi OAuth, permission, dan perannya."
         actions={[
           {
             label: "Tambah aplikasi",

@@ -40,8 +40,14 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   return (
     <PermissionsProvider permissions={permissions} routes={ROUTE_PERMISSIONS}>
       <CurrentUserProvider userId={userId}>
-        <ActiveOrgProvider orgId={org?.id ?? null}>
-          <AppShell defaultOpen={defaultOpen} userName={userName} org={org} orgCount={orgCount}>
+        <ActiveOrgProvider orgId={org?.id ?? null} orgName={org?.name}>
+          <AppShell
+            defaultOpen={defaultOpen}
+            userName={userName}
+            permissions={permissions}
+            org={org}
+            orgCount={orgCount}
+          >
             <ProtectedPage>
               {allowed ? children : <RestrictedPage variant={hasAnyMenu ? "route" : "account"} />}
             </ProtectedPage>
