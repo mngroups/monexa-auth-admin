@@ -8,7 +8,7 @@ export default function Page() {
   return (
     <HandbookPage
       subtitle="Panduan memakai Admin Console"
-      searchHint="Cari panduan, mis. tambah anggota"
+      searchHint="Cari panduan, mis. tambah orang"
     />
   );
 }

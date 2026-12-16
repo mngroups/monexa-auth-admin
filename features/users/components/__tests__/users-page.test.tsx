@@ -326,6 +326,18 @@ describe("UsersPage", () => {
     ]);
     expect(within(dialog).getAllByText("Keanggotaan nonaktif")).toHaveLength(1);
     expect(within(dialog).getByText("budi@x.id")).toBeInTheDocument();
+    expect(within(dialog).getByText("Dibuat").nextElementSibling).toHaveTextContent("2026");
+  });
+
+  it("keeps the table to the columns that fit beside the fixed action column", async () => {
+    renderPage();
+    await screen.findByText("Budi");
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
+      "Nama / email",
+      "Organisasi",
+      "Status",
+      "Aksi",
+    ]);
   });
 
   it("drops a detail link whose account is not on the loaded page", async () => {

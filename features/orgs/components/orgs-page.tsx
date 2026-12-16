@@ -132,7 +132,13 @@ export function OrgsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Organisasi"
-        subtitle="Buka satu organisasi untuk mengatur anggota, aplikasi, dan tampilannya."
+        // On a phone: wrap the guidance, and don't let it push the button past the edge.
+        className="[&>:last-child]:shrink-0"
+        subtitle={
+          <span className="whitespace-normal">
+            Buka satu organisasi untuk mengatur anggota, aplikasi, dan tampilannya.
+          </span>
+        }
         actions={[
           {
             label: "Tambah organisasi",

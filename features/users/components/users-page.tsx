@@ -71,12 +71,6 @@ const CONFIRM_COPY = {
   },
 } as const;
 
-const dateFormat = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" });
-const formatDate = (iso: string) => {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "-" : dateFormat.format(date);
-};
-
 const SHOWN_ORGS = 2;
 
 /** Up to two names, then how many more. Older APIs send none. */
@@ -88,11 +82,6 @@ function OrgsCell({ user }: { user: User }) {
   const names = user.orgs.slice(0, SHOWN_ORGS).map((org) => org.name);
   const more = user.orgs.length - names.length;
   return <span>{more > 0 ? `${names.join(", ")} +${more}` : names.join(", ")}</span>;
-}
-
-function RoleCell({ user }: { user: User }) {
-  if (!user.isPlatformAdmin) return <span className="text-muted-foreground">-</span>;
-  return <Badge variant="secondary">Admin platform</Badge>;
 }
 
 function StatusCell({ user }: { user: User }) {
@@ -109,6 +98,7 @@ function NameCell({ user, isSelf }: { user: User; isSelf: boolean }) {
       <div className="flex items-center gap-2 font-medium">
         <span className="truncate">{userLabel(user)}</span>
         {isSelf && <Badge variant="info">Anda</Badge>}
+        {user.isPlatformAdmin && <Badge variant="secondary">Admin platform</Badge>}
       </div>
       <div className="truncate text-xs text-muted-foreground">{user.email}</div>
     </div>
@@ -193,9 +183,7 @@ export function UsersPage() {
       cell: (u) => <NameCell user={u} isSelf={u.id === currentUserId} />,
     },
     { id: "orgs", header: "Organisasi", cell: (u) => <OrgsCell user={u} /> },
-    { id: "role", header: "Peran platform", cell: (u) => <RoleCell user={u} /> },
     { id: "status", header: "Status", cell: (u) => <StatusCell user={u} /> },
-    { id: "createdAt", header: "Dibuat", cell: (u) => formatDate(u.createdAt) },
     {
       id: "actions",
       header: "Aksi",
@@ -209,7 +197,13 @@ export function UsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Semua akun"
-        subtitle="Semua akun di Monexa, lintas organisasi. Untuk memberi akses, buka organisasinya."
+        // On a phone: wrap the guidance, and don't let it push the button past the edge.
+        className="[&>:last-child]:shrink-0"
+        subtitle={
+          <span className="whitespace-normal">
+            Semua akun di Monexa, lintas organisasi. Untuk memberi akses, buka organisasinya.
+          </span>
+        }
         actions={[
           {
             label: "Tambah akun",
@@ -256,9 +250,10 @@ export function UsersPage() {
               collapsible
               rows={[
                 { label: "Organisasi", value: <OrgsCell user={u} /> },
-                { label: "Peran platform", value: <RoleCell user={u} /> },
+                ...(u.isPlatformAdmin
+                  ? [{ label: "Peran platform", value: "Admin platform" }]
+                  : []),
                 { label: "Status", value: <StatusCell user={u} /> },
-                { label: "Dibuat", value: formatDate(u.createdAt) },
               ]}
               footer={<UserRowActions user={u} onAction={onAction} />}
             />

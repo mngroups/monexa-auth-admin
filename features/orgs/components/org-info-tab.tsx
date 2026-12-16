@@ -55,7 +55,7 @@ export function OrgInfoTab({ org }: { org: OrgListItem }) {
           <p className="text-sm text-muted-foreground">
             Agar halaman login aplikasi langsung memakai tampilan organisasi ini, pasang di
             aplikasinya:{" "}
-            <code className="break-all text-foreground">{`AUTH_ORG_HINT=${org.slug}`}</code>
+            <code className="inline-block break-all text-foreground">{`AUTH_ORG_HINT=${org.slug}`}</code>
           </p>
           <div className="flex justify-end">
             <Button type="submit" disabled={!(isValid && isDirty) || update.isPending}>

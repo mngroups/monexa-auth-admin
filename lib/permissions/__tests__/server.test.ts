@@ -48,6 +48,19 @@ describe("permissions/server", () => {
     expect(await resolveLandingRoute()).toBe("/branding");
   });
 
+  it("lands a full org admin on Anggota, not on the Aktivitas both menus share", async () => {
+    getAuthCheckAction.mockResolvedValue({
+      user_id: "u1",
+      permissions: [
+        "org.member:manage",
+        "org.role:assign",
+        "org.activity:view",
+        "org.branding:manage",
+      ],
+    });
+    expect(await resolveLandingRoute()).toBe("/members");
+  });
+
   it("knows a platform admin, and says no while permissions are unknown", async () => {
     getAuthCheckAction.mockResolvedValue({ user_id: "u1", permissions: ["platform:all"] });
     expect(await isPlatformAdmin()).toBe(true);

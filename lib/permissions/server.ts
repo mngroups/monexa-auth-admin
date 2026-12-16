@@ -19,8 +19,11 @@ const getAuthCheck = cache(getAuthCheckAction);
 // failing open when the check is unreachable (the BE still authorizes).
 export const { getPermissions, can, canAccessRoute, resolveLandingRoute } = createPermissionGate({
   routes: ROUTE_PERMISSIONS,
-  // Menu order is the landing order; only a platform admin may open the first ones.
-  landingRoutes: [...PLATFORM_MENU, ...ORG_MENU].map((item) => item.href),
+  // Menu order is the landing order. Platform-only entries come first (nobody else may open
+  // them); an entry both menus share keeps its place in the organization's.
+  landingRoutes: [...PLATFORM_MENU.filter((item) => !ORG_MENU.includes(item)), ...ORG_MENU].map(
+    (item) => item.href
+  ),
   hasSession,
   fetchPermissions: async () => (await getAuthCheck()).permissions,
 });

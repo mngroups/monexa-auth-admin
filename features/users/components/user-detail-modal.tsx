@@ -7,6 +7,13 @@ import type { ReactNode } from "react";
 import type { User } from "../schema";
 import { userLabel } from "./user-row-actions";
 
+const dateFormat = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" });
+
+const formatDate = (iso: string) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "-" : dateFormat.format(date);
+};
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
@@ -39,6 +46,7 @@ export function UserDetailModal({ user, onClose }: { user: User | null; onClose:
               </StatusLabel>
             </Row>
             {user.isPlatformAdmin && <Row label="Peran platform">Admin platform</Row>}
+            <Row label="Dibuat">{formatDate(user.createdAt)}</Row>
           </dl>
           <section className="space-y-2">
             <h3 className="text-sm font-semibold">Organisasi</h3>
