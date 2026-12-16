@@ -50,6 +50,13 @@ describe("OrgCreateStep", () => {
     expect(screen.getByRole("button", { name: "Lanjut" })).toBeDisabled();
   });
 
+  it("refuses a name longer than the server takes", async () => {
+    renderWithProviders(<OrgCreateStep />);
+    await userEvent.click(name());
+    await userEvent.paste("a".repeat(121));
+    expect(await screen.findByText("Nama maksimal 120 karakter")).toBeInTheDocument();
+  });
+
   it("shows a taken code beside its field and keeps the form", async () => {
     actions.createOrgAction.mockResolvedValue({
       ok: false,

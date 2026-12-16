@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { pageOf } from "@/features/admin-shared/schema";
+import { nameSchema } from "@/features/admin-shared/validation";
 import { logoMetaSchema, orgThemeSchema } from "@/features/branding/schema";
 
 export const orgSchema = z.object({
@@ -45,7 +46,7 @@ export type OrgAppToggle = z.infer<typeof orgAppToggleSchema>;
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const orgFormSchema = z.object({
-  name: z.string().trim().min(1, "Nama wajib diisi"),
+  name: nameSchema,
   slug: z
     .string()
     .min(1, "Kode organisasi wajib diisi")

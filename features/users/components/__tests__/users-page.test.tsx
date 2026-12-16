@@ -347,6 +347,15 @@ describe("UsersPage", () => {
     await waitFor(() => expect(window.location.search).toBe(""));
   });
 
+  it("says what is wrong with a username that has a space", async () => {
+    renderPage();
+    await screen.findByText("Budi");
+    await userEvent.click(screen.getByRole("button", { name: "Tambah akun" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Username (opsional)"), "budi s");
+    expect(await within(dialog).findByText(/^Username hanya boleh/)).toBeInTheDocument();
+  });
+
   it("says a new account belongs to no organization yet", async () => {
     actions.createUserAction.mockResolvedValue(ok({ user: budi, temporaryPassword: PASSWORD }));
     renderPage();

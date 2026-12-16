@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { pageOf } from "@/features/admin-shared/schema";
-import { idSchema } from "@/features/admin-shared/validation";
+import { idSchema, nameSchema, usernameSchema } from "@/features/admin-shared/validation";
 
 export const memberRoleSchema = z.object({
   id: z.string(),
@@ -46,8 +46,8 @@ export const lookupMemberSchema = z.object({ email: emailSchema });
 /** `name` is given only for an account that does not exist yet. */
 export const addMemberSchema = z.object({
   email: emailSchema,
-  name: z.string().trim().min(1, "Nama wajib diisi").optional(),
-  username: z.string().optional(),
+  name: nameSchema.optional(),
+  username: usernameSchema.optional(),
   roleIds: z.array(idSchema).max(500),
 });
 export type AddMemberValues = z.infer<typeof addMemberSchema>;

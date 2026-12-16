@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { nameSchema, usernameSchema } from "@/features/admin-shared/validation";
 import { toast } from "@/lib/toast";
 
 import { type LookupStatus, lookupMemberSchema } from "../schema";
@@ -18,7 +19,8 @@ type AddPersonFields = { email: string; name: string; username: string };
 
 const emailStepSchema = lookupMemberSchema.extend({ name: z.string(), username: z.string() });
 const newAccountSchema = emailStepSchema.extend({
-  name: z.string().trim().min(1, "Nama wajib diisi"),
+  name: nameSchema,
+  username: usernameSchema,
 });
 
 export type AddPersonOptions = {

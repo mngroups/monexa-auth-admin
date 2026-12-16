@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { pageOf } from "@/features/admin-shared/schema";
+import { nameSchema, usernameSchema } from "@/features/admin-shared/validation";
 
 export const userOrgSchema = z.object({
   id: z.string(),
@@ -27,7 +28,7 @@ export type UsersPage = z.infer<typeof usersPageSchema>;
 
 export const createUserSchema = z.object({
   email: z.string().min(1, "Email wajib diisi").email("Email tidak valid"),
-  username: z.string(),
-  name: z.string().min(1, "Nama wajib diisi"),
+  username: usernameSchema,
+  name: nameSchema,
 });
 export type CreateUserValues = z.infer<typeof createUserSchema>;

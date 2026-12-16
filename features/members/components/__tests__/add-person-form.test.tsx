@@ -74,6 +74,27 @@ describe("AddPersonForm", () => {
     expect(actions.lookupMemberAction).toHaveBeenCalledWith(SCOPE, "baru@x.id");
   });
 
+  it.each([
+    ["Budi Santoso", "Username hanya boleh huruf, angka, titik, garis bawah, dan tanda hubung"],
+    ["al", "Username minimal 3 karakter"],
+  ])("says at its field what is wrong with the username %j", async (typed, message) => {
+    renderForm();
+    await lookUp("new");
+    await userEvent.type(await screen.findByLabelText("Nama"), "Budi");
+    const username = screen.getByLabelText("Username (opsional)");
+    await userEvent.type(username, typed);
+    expect((await screen.findByText(message)).parentElement).toContainElement(username);
+    expect(actions.addMemberAction).not.toHaveBeenCalled();
+  });
+
+  it("refuses a name longer than the server takes", async () => {
+    renderForm();
+    await lookUp("new");
+    await userEvent.click(await screen.findByLabelText("Nama"));
+    await userEvent.paste("a".repeat(121));
+    expect(await screen.findByText("Nama maksimal 120 karakter")).toBeInTheDocument();
+  });
+
   it("adds a new account with its access and hands over the password", async () => {
     actions.addMemberAction.mockResolvedValue(
       ok({ member: { userId: "u9" }, created: true, temporaryPassword: "Gen-Pass-123456" })
