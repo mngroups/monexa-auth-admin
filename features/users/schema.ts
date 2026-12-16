@@ -2,6 +2,12 @@ import { z } from "zod";
 
 import { pageOf } from "@/features/admin-shared/schema";
 
+export const userOrgSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  isActive: z.boolean(),
+});
+
 export const userSchema = z.object({
   id: z.string(),
   email: z.string(),
@@ -11,6 +17,7 @@ export const userSchema = z.object({
   isPlatformAdmin: z.boolean(),
   mustChangePassword: z.boolean().optional(),
   createdAt: z.string(),
+  orgs: z.array(userOrgSchema).optional(),
 });
 
 export const usersPageSchema = pageOf(userSchema);

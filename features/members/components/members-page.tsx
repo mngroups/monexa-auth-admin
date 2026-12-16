@@ -33,6 +33,7 @@ import {
   useSetMemberRoles,
 } from "../hooks/use-members";
 import type { Member } from "../schema";
+import { OWN_SCOPE } from "../scope";
 import { AddExistingMemberModal } from "./add-existing-member-modal";
 import { CreateMemberModal } from "./create-member-modal";
 import { MemberRolesModal } from "./member-roles-modal";
@@ -122,7 +123,7 @@ export function MembersPage() {
     return () => clearTimeout(timer);
   }, [search, q]);
 
-  const members = useMembers({ page, pageSize: PAGE_SIZE, ...(q ? { q } : {}) });
+  const members = useMembers(OWN_SCOPE, { page, pageSize: PAGE_SIZE, ...(q ? { q } : {}) });
   const items = members.data?.items ?? [];
   // The roles deep link never resolves to the signed-in user (self-protection),
   // nor while the current user is unknown (fail closed).
@@ -131,7 +132,7 @@ export function MembersPage() {
     rolesTarget && currentUserId !== null && rolesTarget !== currentUserId
       ? (items.find((m) => m.userId === rolesTarget) ?? null)
       : null;
-  const orgRoles = useOrgRoles(rolesFor !== null);
+  const orgRoles = useOrgRoles(OWN_SCOPE, rolesFor !== null);
 
   // A roles link that cannot resolve (not on the loaded page, own id, no target)
   // drops its params instead of leaving a dangling ?modal=.
@@ -140,16 +141,16 @@ export function MembersPage() {
     if (modal?.mode === "roles" && listSettled && rolesFor === null) closeModal();
   }, [modal?.mode, listSettled, rolesFor, closeModal]);
 
-  const create = useCreateMember((value) =>
+  const create = useCreateMember(OWN_SCOPE, (value) =>
     setSecret({ title: "Password sementara", label: "Password sementara", value })
   );
-  const reset = useResetMemberPassword((value) =>
+  const reset = useResetMemberPassword(OWN_SCOPE, (value) =>
     setSecret({ title: "Password baru", label: "Password sementara", value })
   );
-  const addExisting = useAddExistingMember();
-  const remove = useRemoveMember();
-  const setActive = useSetMemberActive();
-  const setRoles = useSetMemberRoles();
+  const addExisting = useAddExistingMember(OWN_SCOPE);
+  const remove = useRemoveMember(OWN_SCOPE);
+  const setActive = useSetMemberActive(OWN_SCOPE);
+  const setRoles = useSetMemberRoles(OWN_SCOPE);
 
   function onAction(action: MemberAction, member: Member) {
     if (action === "roles") openModal("roles", member.userId);

@@ -122,7 +122,10 @@ describe("MembersPage", () => {
     expect(screen.getByText("Kasir")).toBeInTheDocument();
     expect(screen.getAllByText("Aktif")).toHaveLength(2);
     expect(screen.getByText("Nonaktif")).toBeInTheDocument();
-    expect(actions.listMembersAction).toHaveBeenCalledWith({ page: 1, pageSize: 10 });
+    expect(actions.listMembersAction).toHaveBeenCalledWith(
+      { kind: "own" },
+      { page: 1, pageSize: 10 }
+    );
   });
 
   it("searches by text, back on page 1", async () => {
@@ -130,7 +133,10 @@ describe("MembersPage", () => {
     await screen.findByText("Budi");
     await userEvent.type(screen.getByRole("searchbox", { name: "Cari anggota" }), "bu");
     await waitFor(() =>
-      expect(actions.listMembersAction).toHaveBeenLastCalledWith({ page: 1, pageSize: 10, q: "bu" })
+      expect(actions.listMembersAction).toHaveBeenLastCalledWith(
+        { kind: "own" },
+        { page: 1, pageSize: 10, q: "bu" }
+      )
     );
   });
 
@@ -158,7 +164,10 @@ describe("MembersPage", () => {
     await screen.findByText("Budi");
     await userEvent.click(screen.getByRole("button", { name: /2/ }));
     await waitFor(() =>
-      expect(actions.listMembersAction).toHaveBeenLastCalledWith({ page: 2, pageSize: 10 })
+      expect(actions.listMembersAction).toHaveBeenLastCalledWith(
+        { kind: "own" },
+        { page: 2, pageSize: 10 }
+      )
     );
   });
 
@@ -171,7 +180,10 @@ describe("MembersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /2/ }));
     // Past the 250ms search debounce: an unchanged search must not reset the page.
     await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(actions.listMembersAction).toHaveBeenLastCalledWith({ page: 2, pageSize: 10 });
+    expect(actions.listMembersAction).toHaveBeenLastCalledWith(
+      { kind: "own" },
+      { page: 2, pageSize: 10 }
+    );
   });
 
   it("renders the mobile card list on mobile", async () => {
@@ -213,11 +225,14 @@ describe("MembersPage", () => {
 
     expect(await screen.findByDisplayValue(PASSWORD)).toBeInTheDocument();
     expect(screen.getByText("Simpan sekarang — tidak akan ditampilkan lagi.")).toBeInTheDocument();
-    expect(actions.createMemberAction).toHaveBeenCalledWith({
-      email: "baru@x.id",
-      username: "",
-      name: "Baru",
-    });
+    expect(actions.createMemberAction).toHaveBeenCalledWith(
+      { kind: "own" },
+      {
+        email: "baru@x.id",
+        username: "",
+        name: "Baru",
+      }
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Selesai" }));
     await waitFor(() => expect(screen.queryByDisplayValue(PASSWORD)).not.toBeInTheDocument());
@@ -361,7 +376,10 @@ describe("MembersPage", () => {
     await userEvent.type(within(dialog).getByLabelText("Email"), "lama@x.id");
     await userEvent.click(within(dialog).getByRole("button", { name: "Tambah" }));
     await waitFor(() =>
-      expect(actions.addExistingMemberAction).toHaveBeenCalledWith({ email: "lama@x.id" })
+      expect(actions.addExistingMemberAction).toHaveBeenCalledWith(
+        { kind: "own" },
+        { email: "lama@x.id" }
+      )
     );
     await dialogClosed();
   });
@@ -388,6 +406,7 @@ describe("MembersPage", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
     await waitFor(() =>
       expect(actions.setMemberRolesAction).toHaveBeenCalledWith(
+        { kind: "own" },
         "u2",
         expect.arrayContaining(["r1", "r2"])
       )
@@ -413,7 +432,9 @@ describe("MembersPage", () => {
     expect(within(dialog).getByText(/Budi/)).toBeInTheDocument();
     expect(actions.removeMemberAction).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Keluarkan" }));
-    await waitFor(() => expect(actions.removeMemberAction).toHaveBeenCalledWith("u2"));
+    await waitFor(() =>
+      expect(actions.removeMemberAction).toHaveBeenCalledWith({ kind: "own" }, "u2")
+    );
   });
 
   it("does not remove when the confirmation is cancelled", async () => {
@@ -446,7 +467,9 @@ describe("MembersPage", () => {
     expect(within(dialog).getByText(/Budi/)).toBeInTheDocument();
     expect(actions.setMemberActiveAction).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Nonaktifkan" }));
-    await waitFor(() => expect(actions.setMemberActiveAction).toHaveBeenCalledWith("u2", false));
+    await waitFor(() =>
+      expect(actions.setMemberActiveAction).toHaveBeenCalledWith({ kind: "own" }, "u2", false)
+    );
     await dialogClosed();
   });
 
@@ -455,7 +478,9 @@ describe("MembersPage", () => {
     renderPage();
     await openMenu("Siti");
     await userEvent.click(await screen.findByRole("menuitem", { name: "Aktifkan" }));
-    await waitFor(() => expect(actions.setMemberActiveAction).toHaveBeenCalledWith("u3", true));
+    await waitFor(() =>
+      expect(actions.setMemberActiveAction).toHaveBeenCalledWith({ kind: "own" }, "u3", true)
+    );
     await dialogClosed();
   });
 
@@ -479,7 +504,7 @@ describe("MembersPage", () => {
     expect(actions.resetMemberPasswordAction).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Reset" }));
     expect(await screen.findByDisplayValue(PASSWORD)).toBeInTheDocument();
-    expect(actions.resetMemberPasswordAction).toHaveBeenCalledWith("u2");
+    expect(actions.resetMemberPasswordAction).toHaveBeenCalledWith({ kind: "own" }, "u2");
     await userEvent.click(screen.getByRole("button", { name: "Selesai" }));
     await waitFor(() => expect(screen.queryByDisplayValue(PASSWORD)).not.toBeInTheDocument());
     expect(document.body.textContent).not.toContain(PASSWORD);

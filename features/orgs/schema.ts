@@ -12,6 +12,8 @@ export const orgSchema = z.object({
   logo: logoMetaSchema.nullable().optional(),
   logoDark: logoMetaSchema.nullable().optional(),
   theme: orgThemeSchema.optional(),
+  memberCount: z.number().optional(),
+  enabledAppCount: z.number().optional(),
 });
 
 export const orgsPageSchema = pageOf(orgSchema);
