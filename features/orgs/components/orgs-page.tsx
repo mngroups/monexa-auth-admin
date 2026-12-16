@@ -14,19 +14,17 @@ import {
   TableSkeleton,
 } from "@mono/ui";
 import { getErrorMessage } from "@mono/utils";
-import { Building2, Plus } from "lucide-react";
+import { Building2, Plus, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-
-import { ConfirmActionModal } from "@/features/admin-shared/components/confirm-action-modal";
 
 import { useCreateOrg, useOrgs, useSetOrgActive } from "../hooks/use-orgs";
 import type { OrgListItem } from "../schema";
-import { OrgDetailModal } from "./org-detail-modal";
+import { DeactivateOrgModal } from "./deactivate-org-modal";
 import { OrgFormModal } from "./org-form-modal";
 import { type OrgAction, OrgRowActions } from "./org-row-actions";
 
 const PAGE_SIZE = 10;
-const MODAL_MODES = ["create", "detail"] as const;
+const MODAL_MODES = ["create"] as const;
 
 function Thumb({ org }: { org: OrgListItem }) {
   if (org.logoUrl) {
@@ -66,6 +64,18 @@ function StatusCell({ org }: { org: OrgListItem }) {
   );
 }
 
+/** A count, or what is missing when it is 0. Older APIs send none. */
+function CountCell({ count, empty }: { count?: number; empty: string }) {
+  if (count === undefined) return <span className="text-muted-foreground">-</span>;
+  if (count > 0) return <span className="tabular-nums">{count}</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+      <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+      {empty}
+    </span>
+  );
+}
+
 export function OrgsPage() {
   const isMobile = useIsMobile();
   const [page, setPage] = useState(1);
@@ -88,22 +98,12 @@ export function OrgsPage() {
 
   const orgs = useOrgs({ page, pageSize: PAGE_SIZE, ...(q ? { q } : {}) }, { staleTime: 0 });
   const items = orgs.data?.items ?? [];
-  const detail =
-    modal?.mode === "detail" ? (items.find((o) => o.id === modal.target) ?? null) : null;
-
-  // A detail link to an org that is not on the loaded page drops its params
-  // instead of leaving a dangling ?modal=.
-  const listSettled = orgs.isSuccess && !orgs.isPlaceholderData;
-  useEffect(() => {
-    if (modal?.mode === "detail" && listSettled && detail === null) closeModal();
-  }, [modal?.mode, listSettled, detail, closeModal]);
 
   const create = useCreateOrg();
   const setActive = useSetOrgActive();
 
   function onAction(action: OrgAction, org: OrgListItem) {
-    if (action === "detail") openModal("detail", org.id);
-    else if (action === "activate") setActive.mutate({ id: org.id, active: true });
+    if (action === "activate") setActive.mutate({ id: org.id, active: true });
     else setDeactivating(org);
   }
 
@@ -111,11 +111,21 @@ export function OrgsPage() {
 
   const columns: TableColumn<OrgListItem>[] = [
     { id: "name", header: "Organisasi", cell: (o) => <NameCell org={o} /> },
+    {
+      id: "members",
+      header: "Anggota",
+      cell: (o) => <CountCell count={o.memberCount} empty="Belum ada anggota" />,
+    },
+    {
+      id: "apps",
+      header: "Aplikasi",
+      cell: (o) => <CountCell count={o.enabledAppCount} empty="Belum ada aplikasi" />,
+    },
     { id: "status", header: "Status", cell: (o) => <StatusCell org={o} /> },
     {
       id: "actions",
-      header: "",
-      width: 56,
+      header: "Aksi",
+      width: 190,
       horizontalAlign: "right",
       cell: (o) => <OrgRowActions org={o} onAction={onAction} />,
     },
@@ -125,7 +135,7 @@ export function OrgsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Organisasi"
-        subtitle="Kelola organisasi, aplikasi yang boleh dipakai, dan logonya."
+        subtitle="Buka satu organisasi untuk mengatur anggota, aplikasi, dan tampilannya."
         actions={[
           {
             label: "Tambah organisasi",
@@ -162,7 +172,17 @@ export function OrgsPage() {
             <MobileDataCard
               header={<CardSummary title={o.name} subtitle={o.slug} badge={<Thumb org={o} />} />}
               collapsible
-              rows={[{ label: "Status", value: <StatusCell org={o} /> }]}
+              rows={[
+                {
+                  label: "Anggota",
+                  value: <CountCell count={o.memberCount} empty="Belum ada anggota" />,
+                },
+                {
+                  label: "Aplikasi",
+                  value: <CountCell count={o.enabledAppCount} empty="Belum ada aplikasi" />,
+                },
+                { label: "Status", value: <StatusCell org={o} /> },
+              ]}
               footer={<OrgRowActions org={o} onAction={onAction} />}
             />
           )}
@@ -171,6 +191,7 @@ export function OrgsPage() {
         <DataTable
           columns={columns}
           data={items}
+          freezeRightColCount={1}
           getRowId={(o) => o.id}
           pagination={{
             total,
@@ -187,28 +208,7 @@ export function OrgsPage() {
         onClose={() => closeModal()}
         onSubmit={(values) => create.mutate(values, { onSuccess: () => closeModal() })}
       />
-      <OrgDetailModal org={detail} onClose={() => closeModal()} />
-      <ConfirmActionModal
-        open={deactivating !== null}
-        title="Nonaktifkan organisasi"
-        description={
-          deactivating
-            ? `Nonaktifkan ${deactivating.name}? Anggotanya tidak bisa masuk sampai diaktifkan lagi.`
-            : ""
-        }
-        confirmLabel="Nonaktifkan"
-        destructive
-        pending={setActive.isPending}
-        onConfirm={() => {
-          if (deactivating) {
-            setActive.mutate(
-              { id: deactivating.id, active: false },
-              { onSuccess: () => setDeactivating(null) }
-            );
-          }
-        }}
-        onClose={() => setDeactivating(null)}
-      />
+      <DeactivateOrgModal org={deactivating} onClose={() => setDeactivating(null)} />
     </div>
   );
 }

@@ -1,7 +1,5 @@
-import { QueryClient } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useRouter } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ActiveOrgProvider } from "@/features/admin-shared/hooks/use-active-org";
 import { renderWithProviders } from "@/test-utils/render";
@@ -71,12 +69,6 @@ async function openMenu(name: string) {
   await userEvent.click(await screen.findByRole("button", { name: `Aksi untuk ${name}` }));
 }
 
-async function openDetail(name: string) {
-  await openMenu(name);
-  await userEvent.click(await screen.findByRole("menuitem", { name: "Detail" }));
-  return screen.findByRole("dialog");
-}
-
 describe("OrgsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -85,31 +77,6 @@ describe("OrgsPage", () => {
       ok({ items: [acme, beta], page: 1, pageSize: 10, total: 2 })
     );
     actions.listOrgAppsAction.mockResolvedValue(ok(apps));
-  });
-
-  it("has no theme tab while the API sends none", async () => {
-    renderPage();
-    const dialog = await openDetail("Beta");
-    expect(within(dialog).queryByRole("tab", { name: "Tema" })).not.toBeInTheDocument();
-  });
-
-  it("sets an org's theme in its own tab", async () => {
-    const theme = { mode: "light", heroColor: null };
-    actions.listOrgsAction.mockResolvedValue(
-      ok({ items: [{ ...acme, theme }, beta], page: 1, pageSize: 10, total: 2 })
-    );
-    actions.saveOrgThemeAction.mockResolvedValue(ok({ mode: "dark", heroColor: null }));
-    renderPage();
-    const dialog = await openDetail("Acme");
-    await userEvent.click(within(dialog).getByRole("tab", { name: "Tema" }));
-    await userEvent.click(within(dialog).getByRole("radio", { name: "Gelap" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-    await waitFor(() =>
-      expect(actions.saveOrgThemeAction).toHaveBeenCalledWith("o1", {
-        mode: "dark",
-        heroColor: null,
-      })
-    );
   });
 
   it("shows a skeleton, then name, slug, status and a logo thumbnail when set", async () => {
@@ -151,8 +118,8 @@ describe("OrgsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Tambah organisasi" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
-    await userEvent.type(within(dialog).getByLabelText("Slug"), "Bad Slug");
-    expect(await within(dialog).findByText(/Slug hanya boleh/)).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText("Kode organisasi"), "Bad Slug");
+    expect(await within(dialog).findByText(/Kode organisasi hanya boleh/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Simpan" })).toBeDisabled();
     expect(actions.createOrgAction).not.toHaveBeenCalled();
   });
@@ -164,7 +131,7 @@ describe("OrgsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Tambah organisasi" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
-    await userEvent.type(within(dialog).getByLabelText("Slug"), "baru-1");
+    await userEvent.type(within(dialog).getByLabelText("Kode organisasi"), "baru-1");
     await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
     await waitFor(() =>
       expect(actions.createOrgAction).toHaveBeenCalledWith({ slug: "baru-1", name: "Baru" })
@@ -175,15 +142,15 @@ describe("OrgsPage", () => {
   });
 
   it("shows the BE conflict message and keeps the form open", async () => {
-    actions.createOrgAction.mockResolvedValue(fail("Slug sudah dipakai organisasi lain"));
+    actions.createOrgAction.mockResolvedValue(fail("Kode organisasi sudah dipakai"));
     renderPage();
     await screen.findByText("Acme");
     await userEvent.click(screen.getByRole("button", { name: "Tambah organisasi" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
-    await userEvent.type(within(dialog).getByLabelText("Slug"), "acme");
+    await userEvent.type(within(dialog).getByLabelText("Kode organisasi"), "acme");
     await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-    expect(await screen.findByText("Slug sudah dipakai organisasi lain")).toBeInTheDocument();
+    expect(await screen.findByText("Kode organisasi sudah dipakai")).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
@@ -207,187 +174,39 @@ describe("OrgsPage", () => {
     await waitFor(() => expect(actions.setOrgActiveAction).toHaveBeenCalledWith("o2", true));
   });
 
-  it("offers a single close control in the detail modal", async () => {
-    renderPage();
-    const dialog = await openDetail("Acme");
-    expect(within(dialog).getAllByRole("button", { name: "Tutup" })).toHaveLength(1);
-  });
-
-  it("sends only the changed name on the Info tab", async () => {
-    actions.updateOrgAction.mockResolvedValue(ok({ ...acme, name: "Acme Baru" }));
-    renderPage();
-    const dialog = await openDetail("Acme");
-    const name = within(dialog).getByLabelText("Nama");
-    await userEvent.clear(name);
-    await userEvent.type(name, "Acme Baru");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-    await waitFor(() =>
-      expect(actions.updateOrgAction).toHaveBeenCalledWith("o1", { name: "Acme Baru" })
-    );
-  });
-
-  it("sends only the changed slug on the Info tab", async () => {
-    actions.updateOrgAction.mockResolvedValue(ok({ ...acme, slug: "acme-baru" }));
-    renderPage();
-    const dialog = await openDetail("Acme");
-    const slug = within(dialog).getByLabelText("Slug");
-    await userEvent.clear(slug);
-    await userEvent.type(slug, "acme-baru");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-    await waitFor(() =>
-      expect(actions.updateOrgAction).toHaveBeenCalledWith("o1", { slug: "acme-baru" })
-    );
-  });
-
-  it("refreshes the shell and the org switcher after renaming the ACTIVE org", async () => {
-    const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
-    actions.updateOrgAction.mockResolvedValue(ok({ ...acme, name: "Acme Baru" }));
-    renderPage("o1");
-    const dialog = await openDetail("Acme");
-    const name = within(dialog).getByLabelText("Nama");
-    await userEvent.clear(name);
-    await userEvent.type(name, "Acme Baru");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-    await waitFor(() => expect(useRouter().refresh).toHaveBeenCalled());
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["switcher-orgs"] });
-    invalidate.mockRestore();
-  });
-
-  it("does not refresh the shell after renaming another org", async () => {
-    actions.updateOrgAction.mockResolvedValue(ok({ ...acme, name: "Acme Baru" }));
-    renderPage("o2");
-    const dialog = await openDetail("Acme");
-    const name = within(dialog).getByLabelText("Nama");
-    await userEvent.clear(name);
-    await userEvent.type(name, "Acme Baru");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-    await waitFor(() => expect(actions.updateOrgAction).toHaveBeenCalled());
-    await screen.findByText("Organisasi disimpan.");
-    expect(useRouter().refresh).not.toHaveBeenCalled();
-  });
-
-  it("clears a detail deep link whose org is not on the loaded page", async () => {
-    window.history.replaceState(null, "", "/?modal=detail&target=ghost");
-    renderPage();
-    await screen.findByText("Acme");
-    await waitFor(() => expect(window.location.search).toBe(""));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("keeps a detail deep link whose org is on the loaded page", async () => {
-    window.history.replaceState(null, "", "/?modal=detail&target=o1");
-    renderPage();
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    expect(window.location.search).toBe("?modal=detail&target=o1");
-  });
-
-  it("enables an app from the Aplikasi tab and labels an inactive app", async () => {
-    actions.setOrgAppAction.mockResolvedValue(
-      ok({ orgId: "o1", appId: "a2", enabled: true, revokedGrants: 0 })
+  it("lists member and app counts, with a 'Lihat detail' link to /orgs/<id>", async () => {
+    actions.listOrgsAction.mockResolvedValue(
+      ok({
+        items: [
+          { ...acme, memberCount: 12, enabledAppCount: 2 },
+          { ...beta, memberCount: 0, enabledAppCount: 0 },
+        ],
+        page: 1,
+        pageSize: 10,
+        total: 2,
+      })
     );
     renderPage();
-    const dialog = await openDetail("Acme");
-    await userEvent.click(within(dialog).getByRole("tab", { name: "Aplikasi" }));
-    expect(await within(dialog).findByText("Billing")).toBeInTheDocument();
-    expect(within(dialog).getByText("Aplikasi nonaktif")).toBeInTheDocument();
-    expect(within(dialog).getByRole("switch", { name: "Billing" })).toBeChecked();
-    await userEvent.click(within(dialog).getByRole("switch", { name: "Reports" }));
-    await waitFor(() => expect(actions.setOrgAppAction).toHaveBeenCalledWith("o1", "a2", true));
-  });
-
-  it("confirms before disabling an app", async () => {
-    actions.setOrgAppAction.mockResolvedValue(
-      ok({ orgId: "o1", appId: "a1", enabled: false, revokedGrants: 2 })
+    const row = (await screen.findByText("Acme")).closest("tr") as HTMLElement;
+    expect(within(row).getByRole("cell", { name: "12" })).toBeInTheDocument();
+    expect(within(row).getByRole("cell", { name: "2" })).toBeInTheDocument();
+    expect(within(row).getByRole("link", { name: "Lihat detail" })).toHaveAttribute(
+      "href",
+      "/orgs/o1"
     );
-    renderPage();
-    const dialog = await openDetail("Acme");
-    await userEvent.click(within(dialog).getByRole("tab", { name: "Aplikasi" }));
-    await userEvent.click(await within(dialog).findByRole("switch", { name: "Billing" }));
-    expect(await screen.findByText("Grant user ke aplikasi ini akan dicabut.")).toBeInTheDocument();
-    expect(actions.setOrgAppAction).not.toHaveBeenCalled();
-    const confirm = screen.getAllByRole("dialog").at(-1) as HTMLElement;
-    await userEvent.click(within(confirm).getByRole("button", { name: "Nonaktifkan" }));
-    await waitFor(() => expect(actions.setOrgAppAction).toHaveBeenCalledWith("o1", "a1", false));
+    const empty = screen.getByText("Beta").closest("tr") as HTMLElement;
+    expect(within(empty).getByText("Belum ada anggota")).toBeInTheDocument();
+    expect(within(empty).getByText("Belum ada aplikasi")).toBeInTheDocument();
+    expect(within(row).queryByText(/Belum ada/)).not.toBeInTheDocument();
   });
 
-  it("surfaces an apps load error", async () => {
-    actions.listOrgAppsAction.mockResolvedValue(fail("Gagal memuat aplikasi"));
-    renderPage();
-    const dialog = await openDetail("Acme");
-    await userEvent.click(within(dialog).getByRole("tab", { name: "Aplikasi" }));
-    expect(await within(dialog).findByText("Gagal memuat aplikasi")).toBeInTheDocument();
-  });
-
-  it("reuses the logo uploader on the Logo tab", async () => {
-    actions.removeOrgLogoAction.mockResolvedValue(ok(null));
-    renderPage();
-    const dialog = await openDetail("Acme");
-    await userEvent.click(within(dialog).getByRole("tab", { name: "Logo" }));
-    expect(await within(dialog).findByRole("img", { name: "Logo saat ini" })).toHaveAttribute(
-      "src",
-      acme.logoUrl
-    );
-    await userEvent.click(within(dialog).getByRole("button", { name: "Hapus logo" }));
-    const confirm = screen.getAllByRole("dialog").at(-1) as HTMLElement;
-    await userEvent.click(within(confirm).getByRole("button", { name: "Hapus" }));
-    await waitFor(() => expect(actions.removeOrgLogoAction).toHaveBeenCalledWith("o1", "default"));
-    expect(actions.removeOrgLogoAction).not.toHaveBeenCalledWith("o1", "dark");
-  });
-
-  it("shows two stacked logo slots and removes the white logo independently", async () => {
-    actions.removeOrgLogoAction.mockResolvedValue(ok(null));
-    renderPage();
-    const dialog = await openDetail("Acme");
-    await userEvent.click(within(dialog).getByRole("tab", { name: "Logo" }));
-    expect(
-      await within(dialog).findByRole("img", { name: "Logo versi putih saat ini" })
-    ).toHaveAttribute("src", acme.logoDarkUrl);
-    expect(within(dialog).getByTestId("logo-dark-dropzone")).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Hapus logo versi putih" }));
-    const confirm = screen.getAllByRole("dialog").at(-1) as HTMLElement;
-    expect(within(confirm).getByText("Hapus logo versi putih?")).toBeInTheDocument();
-    await userEvent.click(within(confirm).getByRole("button", { name: "Hapus" }));
-    await waitFor(() => expect(actions.removeOrgLogoAction).toHaveBeenCalledWith("o1", "dark"));
-    expect(actions.removeOrgLogoAction).toHaveBeenCalledTimes(1);
-  });
-
-  it("uploads the white logo with variant dark", async () => {
-    actions.uploadOrgLogoAction.mockResolvedValue(ok({ etag: "e3", updatedAt: "t" }));
-    renderPage();
-    const dialog = await openDetail("Beta");
-    await userEvent.click(within(dialog).getByRole("tab", { name: "Logo" }));
-    const group = within(
-      await within(dialog).findByRole("group", { name: "Logo versi putih (latar gelap)" })
-    );
-    const input = group.getByTestId("logo-dark-dropzone-input");
-    await userEvent.upload(input, new File(["x"], "w.png", { type: "image/png" }), {
-      applyAccept: false,
-    });
-    await userEvent.click(await group.findByRole("button", { name: "Simpan" }));
-    await waitFor(() => expect(actions.uploadOrgLogoAction).toHaveBeenCalled());
-    expect(actions.uploadOrgLogoAction.mock.calls[0][0]).toBe("o2");
-    expect(actions.uploadOrgLogoAction.mock.calls[0][2]).toBe("dark");
-  });
-
-  it("uploads a logo for the org", async () => {
-    actions.uploadOrgLogoAction.mockResolvedValue(ok({ etag: "e2", updatedAt: "t" }));
-    renderPage();
-    const dialog = await openDetail("Beta");
-    await userEvent.click(within(dialog).getByRole("tab", { name: "Logo" }));
-    const light = within(await within(dialog).findByRole("group", { name: "Logo (latar terang)" }));
-    const input = light.getByTestId("logo-dropzone-input");
-    await userEvent.upload(input, new File(["x"], "l.png", { type: "image/png" }), {
-      applyAccept: false,
-    });
-    await userEvent.click(await light.findByRole("button", { name: "Simpan" }));
-    await waitFor(() => expect(actions.uploadOrgLogoAction).toHaveBeenCalled());
-    const [id, fd, variant] = actions.uploadOrgLogoAction.mock.calls[0] as [
-      string,
-      FormData,
-      string,
-    ];
-    expect(id).toBe("o2");
-    expect(variant).toBe("default");
-    expect((fd.get("file") as File).name).toBe("l.png");
+  it("redirects ?modal=detail&target=<id> to /orgs/<id>", async () => {
+    const { redirect } = await import("next/navigation");
+    const { default: Page } = await import("@/app/(protected)/orgs/page");
+    await Page({ searchParams: Promise.resolve({ modal: "detail", target: "o/1" }) });
+    expect(redirect).toHaveBeenCalledWith("/orgs/o%2F1");
+    vi.mocked(redirect).mockClear();
+    await Page({ searchParams: Promise.resolve({}) });
+    expect(redirect).not.toHaveBeenCalled();
   });
 });

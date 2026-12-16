@@ -39,7 +39,7 @@ export function OrgFormModal({
         if (!next) onClose();
       }}
       title="Tambah organisasi"
-      description="Slug dipakai di URL login organisasi dan tidak boleh sama dengan organisasi lain."
+      description="Kode organisasi dipakai di URL login organisasi dan tidak boleh sama dengan organisasi lain."
       confirmLabel="Simpan"
       onConfirm={form.handleSubmit(onSubmit)}
       confirmDisabled={!(isValid && isDirty) || pending}
@@ -48,7 +48,7 @@ export function OrgFormModal({
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FloatingInput control={form.control} name="name" label="Nama" />
-          <FloatingInput control={form.control} name="slug" label="Slug" />
+          <FloatingInput control={form.control} name="slug" label="Kode organisasi" />
         </form>
       </Form>
     </DynamicModal>

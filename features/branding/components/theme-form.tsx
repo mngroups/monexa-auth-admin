@@ -13,6 +13,7 @@ import {
   type ThemeFormValues,
   themeFormSchema,
 } from "../schema";
+import { LoginPreview } from "./login-preview";
 import { ThemePreview } from "./theme-preview";
 
 const MODES = [
@@ -26,12 +27,15 @@ const toForm = (t: OrgTheme): ThemeFormValues => ({ mode: t.mode, heroColor: t.h
 
 type ThemeFormProps = {
   theme: OrgTheme;
+  /** Shown on the sign-in preview. */
+  orgName: string;
+  logoUrl: string | null;
   onSave: (theme: OrgTheme) => void;
   saving: boolean;
 };
 
 /** Light or dark and one hero colour, with a live preview. Used by the org's own page and the platform's. */
-export function ThemeForm({ theme, onSave, saving }: ThemeFormProps) {
+export function ThemeForm({ theme, orgName, logoUrl, onSave, saving }: ThemeFormProps) {
   const form = useForm<ThemeFormValues>({
     resolver: zodResolver(themeFormSchema),
     mode: "onChange",
@@ -107,9 +111,19 @@ export function ThemeForm({ theme, onSave, saving }: ThemeFormProps) {
               </p>
             </div>
           </div>
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Pratinjau</p>
-            <ThemePreview mode={live.mode} heroColor={heroColor} />
+          <div className="space-y-5">
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Pratinjau aplikasi</p>
+              <ThemePreview mode={live.mode} heroColor={heroColor} />
+            </div>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Pratinjau halaman login</p>
+              <LoginPreview orgName={orgName} logoUrl={logoUrl} heroColor={heroColor} />
+              <p className="text-xs text-muted-foreground">
+                Tampil untuk orang yang pernah masuk ke organisasi ini di browser yang sama. Login
+                pertama memakai tampilan Monexa.
+              </p>
+            </div>
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
