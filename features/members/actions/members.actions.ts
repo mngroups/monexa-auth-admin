@@ -11,10 +11,6 @@ import {
   type AddMemberValues,
   addedMemberSchema,
   addMemberSchema,
-  type CreateMemberValues,
-  createMemberSchema,
-  type ExistingMemberValues,
-  existingMemberSchema,
   type LookupStatus,
   lookupMemberSchema,
   lookupResultSchema,
@@ -70,45 +66,6 @@ export async function listMembersAction(
       "/members",
       { method: "GET", params: { ...parseInput(pageParamsSchema, params) } },
       membersPageSchema
-    )
-  );
-}
-
-export async function createMemberAction(
-  scope: MemberScope,
-  values: CreateMemberValues
-): Promise<ServerActionResult<{ member: Member; temporaryPassword: string }>> {
-  return wrapServerAction(async () => {
-    const input = parseInput(createMemberSchema, values);
-    const temporaryPassword = generateTemporaryPassword();
-    const member = await call(
-      scope,
-      "/members",
-      {
-        method: "POST",
-        body: {
-          email: input.email,
-          username: input.username || undefined,
-          name: input.name,
-          temporaryPassword,
-        },
-      },
-      memberSchema
-    );
-    return { member, temporaryPassword };
-  });
-}
-
-export async function addExistingMemberAction(
-  scope: MemberScope,
-  values: ExistingMemberValues
-): Promise<ServerActionResult<Member>> {
-  return wrapServerAction(() =>
-    call(
-      scope,
-      "/members/existing",
-      { method: "POST", body: { email: parseInput(existingMemberSchema, values).email } },
-      memberSchema
     )
   );
 }

@@ -1,21 +1,30 @@
 "use client";
 
-import { createContext, createElement, type ReactNode, useContext } from "react";
+import { createContext, createElement, type ReactNode, useContext, useMemo } from "react";
 
-const ActiveOrgContext = createContext<string | null>(null);
+export type ActiveOrg = { id: string; name: string };
 
-/** Fed by the protected layout with the active org's id, for org-scoped query keys. */
+const ActiveOrgContext = createContext<ActiveOrg | null>(null);
+
+/** Fed by the protected layout: the id for org-scoped query keys, the name for page titles. */
 export function ActiveOrgProvider({
   orgId,
+  orgName = "",
   children,
 }: {
   orgId: string | null;
+  orgName?: string;
   children: ReactNode;
 }) {
-  return createElement(ActiveOrgContext.Provider, { value: orgId }, children);
+  const value = useMemo(() => (orgId ? { id: orgId, name: orgName } : null), [orgId, orgName]);
+  return createElement(ActiveOrgContext.Provider, { value }, children);
+}
+
+export function useActiveOrg(): ActiveOrg | null {
+  return useContext(ActiveOrgContext);
 }
 
 /** The active org id; part of every org-scoped React Query key. */
 export function useActiveOrgId(): string | null {
-  return useContext(ActiveOrgContext);
+  return useActiveOrg()?.id ?? null;
 }

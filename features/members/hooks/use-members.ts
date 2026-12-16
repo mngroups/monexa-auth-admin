@@ -1,6 +1,6 @@
 "use client";
 
-import { unwrapServerAction } from "@mono/auth";
+import { reasonOf, unwrapServerAction } from "@mono/auth";
 import { getErrorMessage } from "@mono/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -9,9 +9,7 @@ import { ORGS_KEY } from "@/features/orgs/hooks/use-orgs";
 import { toast } from "@/lib/toast";
 
 import {
-  addExistingMemberAction,
   addMemberAction,
-  createMemberAction,
   listMembersAction,
   listOrgRolesAction,
   lookupMemberAction,
@@ -20,7 +18,7 @@ import {
   setMemberActiveAction,
   setMemberRolesAction,
 } from "../actions/members.actions";
-import type { AddMemberValues, CreateMemberValues, ExistingMemberValues } from "../schema";
+import type { AddMemberValues } from "../schema";
 import { MEMBERS_KEY, type MemberScope, ORG_ROLES_KEY, useScopeKey } from "../scope";
 
 export function useMembers(scope: MemberScope, params: PageParams) {
@@ -63,31 +61,22 @@ function useMemberMutationOptions(scope: MemberScope) {
   };
 }
 
-/**
- * The generated temporary password is handed to `onSecret` (the caller's
- * component state) from inside the mutation and never returned, so no
- * mutation or query cache entry ever holds it. `gcTime: 0` as a second guard.
- */
-export function useCreateMember(scope: MemberScope, onSecret: (temporaryPassword: string) => void) {
-  const options = useMemberMutationOptions(scope);
-  return useMutation({
-    ...options,
-    gcTime: 0,
-    mutationFn: async (values: CreateMemberValues) => {
-      const { member, temporaryPassword } = unwrapServerAction(
-        await createMemberAction(scope, values)
-      );
-      onSecret(temporaryPassword);
-      return member;
-    },
-  });
-}
+/** Refusals the add form explains itself, beside the field or in place of the form. */
+const HANDLED_REASONS = ["username_taken", "member_exists"];
 
-/** One-step add; `onSecret` is called only when a new account was created. */
+/**
+ * Adds a person in one step. The generated temporary password, if an account
+ * was created, is handed to `onSecret` (the caller's component state) from
+ * inside the mutation and never returned, so no mutation or query cache entry
+ * ever holds it. `gcTime: 0` as a second guard.
+ */
 export function useAddMember(scope: MemberScope, onSecret: (temporaryPassword: string) => void) {
   const options = useMemberMutationOptions(scope);
   return useMutation({
     ...options,
+    onError: (error: unknown) => {
+      if (!HANDLED_REASONS.includes(reasonOf(error) ?? "")) options.onError(error);
+    },
     gcTime: 0,
     mutationFn: async (values: AddMemberValues) => {
       const { member, created, temporaryPassword } = unwrapServerAction(
@@ -121,15 +110,6 @@ export function useResetMemberPassword(
       );
       onSecret(temporaryPassword);
     },
-  });
-}
-
-export function useAddExistingMember(scope: MemberScope) {
-  const options = useMemberMutationOptions(scope);
-  return useMutation({
-    ...options,
-    mutationFn: async (values: ExistingMemberValues) =>
-      unwrapServerAction(await addExistingMemberAction(scope, values)),
   });
 }
 

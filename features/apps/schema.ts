@@ -3,6 +3,8 @@ import { pageOf } from "@/features/admin-shared/schema";
 
 /** The admin UI's own OAuth client; the BE and this UI both refuse to deactivate it. */
 export const ADMIN_CLIENT_ID = "monexa-admin";
+/** Its seeded name, for places that get an app's name but not its client id. */
+export const ADMIN_APP_NAME = "Monexa Admin";
 
 export const GRANTS = ["password", "authorization_code", "client_credentials"] as const;
 export type Grant = (typeof GRANTS)[number];

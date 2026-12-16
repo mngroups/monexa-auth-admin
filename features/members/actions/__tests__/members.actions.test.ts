@@ -45,34 +45,6 @@ describe("members actions", () => {
     });
   });
 
-  it("creates a member with a server-generated temporary password", async () => {
-    apiClient.mockResolvedValue(ok(member));
-    const res = await actions.createMemberAction(OWN, {
-      email: "b@x.id",
-      username: "",
-      name: "Budi",
-    });
-    expect(res).toEqual({ ok: true, data: { member, temporaryPassword: "Gen-Pass-123456" } });
-    expect(lastCall().body).toEqual({
-      email: "b@x.id",
-      name: "Budi",
-      temporaryPassword: "Gen-Pass-123456",
-    });
-  });
-
-  it("sends the username when given", async () => {
-    apiClient.mockResolvedValue(ok(member));
-    await actions.createMemberAction(OWN, { email: "b@x.id", username: "budi", name: "Budi" });
-    expect(lastCall().body.username).toBe("budi");
-  });
-
-  it("adds an existing member by email", async () => {
-    apiClient.mockResolvedValue(ok(member));
-    await actions.addExistingMemberAction(OWN, { email: "b@x.id" });
-    expect(lastCall().path).toBe("/api/admin/org/members/existing");
-    expect(lastCall().body).toEqual({ email: "b@x.id" });
-  });
-
   it("removes a member", async () => {
     apiClient.mockResolvedValue(ok({ userId: "22222222-2222-4222-8222-222222222222" }));
     const res = await actions.removeMemberAction(OWN, "22222222-2222-4222-8222-222222222222");
@@ -147,15 +119,13 @@ describe("members actions", () => {
 
   it("refuses malformed arguments without calling the BE", async () => {
     expect(await actions.removeMemberAction(OWN, "")).toMatchObject({ ok: false });
-    expect(
-      await actions.createMemberAction(OWN, { email: "", username: "", name: "x" })
-    ).toMatchObject({
+    expect(await actions.lookupMemberAction(OWN, "")).toMatchObject({ ok: false });
+    expect(await actions.addMemberAction(OWN, { email: "", roleIds: [] })).toMatchObject({
       ok: false,
     });
     expect(
-      await actions.createMemberAction(OWN, { email: "a@b.c", username: "", name: "" })
+      await actions.addMemberAction(OWN, { email: "a@b.c", name: "", roleIds: [] })
     ).toMatchObject({ ok: false });
-    expect(await actions.addExistingMemberAction(OWN, { email: "" })).toMatchObject({ ok: false });
     expect(apiClient).not.toHaveBeenCalled();
   });
 

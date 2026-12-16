@@ -17,8 +17,8 @@ vi.mock("@mono/hooks", async (importOriginal) => ({
 
 const actions = vi.hoisted(() => ({
   listMembersAction: vi.fn(),
-  createMemberAction: vi.fn(),
-  addExistingMemberAction: vi.fn(),
+  lookupMemberAction: vi.fn(),
+  addMemberAction: vi.fn(),
   removeMemberAction: vi.fn(),
   setMemberActiveAction: vi.fn(),
   resetMemberPasswordAction: vi.fn(),
@@ -48,7 +48,8 @@ const budi = {
   name: "Budi",
   isActive: true,
   mustChangePassword: false,
-  roles: [{ id: "r2", name: "Kasir", appId: "a1" }],
+  accountActive: true,
+  roles: [{ id: "r2", name: "Kasir", appId: "a1", appName: "Billing" }],
 };
 const siti = {
   userId: "u3",
@@ -64,7 +65,7 @@ const PASSWORD = "Gen-Pass-123456";
 function renderPage(permissions: string[] | null = null, userId: string | null = "u1") {
   const view = renderWithProviders(
     <PermissionsProvider permissions={permissions}>
-      <ActiveOrgProvider orgId="o1">
+      <ActiveOrgProvider orgId="o1" orgName="PT A">
         <CurrentUserProvider userId={userId}>
           <MembersPage />
         </CurrentUserProvider>
@@ -94,6 +95,34 @@ function cacheContains(client: QueryClient, needle: string) {
 const dialogClosed = () =>
   waitFor(() => expect(document.querySelector('[role="dialog"][data-state="open"]')).toBeNull());
 
+function mockNewAccount() {
+  actions.lookupMemberAction.mockResolvedValue(ok({ status: "new" }));
+  actions.addMemberAction.mockResolvedValue(
+    ok({ member: budi, created: true, temporaryPassword: PASSWORD })
+  );
+}
+
+async function addNewPerson() {
+  await userEvent.click(screen.getByRole("button", { name: "Tambah orang" }));
+  const dialog = await screen.findByRole("dialog");
+  await userEvent.type(within(dialog).getByLabelText("Email"), "baru@x.id");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Lanjut" }));
+  await userEvent.type(await within(dialog).findByLabelText("Nama"), "Baru");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Tambahkan" }));
+}
+
+const rowOf = (name: string) => screen.getByText(name).closest("tr") as HTMLElement;
+
+async function openPerson(name: string, button: string) {
+  await screen.findByText(name);
+  await userEvent.click(within(rowOf(name)).getByRole("button", { name: button, hidden: true }));
+  return waitFor(() => {
+    const open = document.querySelector<HTMLElement>('[role="dialog"][data-state="open"]');
+    if (!open) throw new Error("no open dialog");
+    return open;
+  });
+}
+
 async function openMenu(name: string) {
   await userEvent.click(await screen.findByRole("button", { name: `Aksi untuk ${name}` }));
 }
@@ -119,7 +148,7 @@ describe("MembersPage", () => {
     expect(screen.getByTestId("members-skeleton")).toBeInTheDocument();
     expect(await screen.findByText("Budi")).toBeInTheDocument();
     expect(screen.getByText("budi@x.id")).toBeInTheDocument();
-    expect(screen.getByText("Kasir")).toBeInTheDocument();
+    expect(screen.getByText("Billing: Kasir")).toBeInTheDocument();
     expect(screen.getAllByText("Aktif")).toHaveLength(2);
     expect(screen.getByText("Nonaktif")).toBeInTheDocument();
     expect(actions.listMembersAction).toHaveBeenCalledWith(
@@ -140,21 +169,125 @@ describe("MembersPage", () => {
     );
   });
 
-  it("hides 'Atur role' from a user who can only manage members", async () => {
-    renderPage([ADMIN_PERMISSIONS.memberManage]);
-    await openMenu("Budi");
-    expect(await screen.findByRole("menuitem", { name: "Reset password" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Atur role" })).not.toBeInTheDocument();
+  it("titles the page 'Anggota PT A'", async () => {
+    renderPage();
+    expect(screen.getByRole("heading", { level: 1, name: "Anggota PT A" })).toBeInTheDocument();
+    await screen.findByText("Budi");
   });
 
-  it.each([ADMIN_PERMISSIONS.roleAssign, ADMIN_PERMISSIONS.platformAll])(
-    "shows 'Atur role' with %s",
-    async (permission) => {
-      renderPage([ADMIN_PERMISSIONS.memberManage, permission]);
-      await openMenu("Budi");
-      expect(await screen.findByRole("menuitem", { name: "Atur role" })).toBeInTheDocument();
-    }
-  );
+  it("shows 'Belum punya akses' with an 'Atur akses' button when there are no roles", async () => {
+    renderPage();
+    await screen.findByText("Siti");
+    expect(within(rowOf("Siti")).getByText("Belum punya akses")).toBeInTheDocument();
+    expect(within(rowOf("Siti")).getByRole("button", { name: "Atur akses" })).toBeInTheDocument();
+    expect(within(rowOf("Budi")).getByRole("button", { name: "Lihat detail" })).toBeInTheDocument();
+  });
+
+  it("shows 'Akun nonaktif' over the membership status", async () => {
+    actions.listMembersAction.mockResolvedValue(
+      ok({ items: [{ ...budi, accountActive: false }], page: 1, pageSize: 10, total: 1 })
+    );
+    renderPage();
+    expect(await screen.findByText("Akun nonaktif")).toBeInTheDocument();
+    expect(within(rowOf("Budi")).queryByText("Aktif")).not.toBeInTheDocument();
+  });
+
+  it("opens one panel from 'Lihat detail' and 'Atur akses', and saves the ticked roles", async () => {
+    actions.setMemberRolesAction.mockResolvedValue(ok(budi));
+    actions.listMembersAction.mockResolvedValue(
+      ok({ items: [budi, { ...siti, isActive: true }], page: 1, pageSize: 10, total: 2 })
+    );
+    renderPage();
+    const dialog = await openPerson("Budi", "Lihat detail");
+    await waitFor(() => expect(window.location.search).toBe("?modal=person&target=u2"));
+    expect(within(dialog).getByText("budi@x.id")).toBeInTheDocument();
+    expect(await within(dialog).findByRole("checkbox", { name: "Kasir" })).toBeChecked();
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "Viewer" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan akses" }));
+    await waitFor(() =>
+      expect(actions.setMemberRolesAction).toHaveBeenCalledWith({ kind: "own" }, "u2", ["r2", "r3"])
+    );
+    await waitFor(() => expect(window.location.search).toBe(""));
+    await dialogClosed();
+
+    const second = await openPerson("Siti", "Atur akses");
+    expect(
+      within(second).getByText("Bisa masuk, tetapi belum bisa melakukan apa pun di aplikasi.")
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the ticked roles when the list refreshes behind the panel", async () => {
+    renderPage();
+    const dialog = await openPerson("Budi", "Lihat detail");
+    await userEvent.click(await within(dialog).findByRole("checkbox", { name: "Viewer" }));
+    actions.listMembersAction.mockResolvedValue(
+      ok({ items: [me, { ...budi, name: "Budi S" }, siti], page: 1, pageSize: 10, total: 3 })
+    );
+    fireEvent(window, new Event("visibilitychange"));
+    await within(dialog).findByText("Budi S");
+    expect(within(dialog).getByRole("checkbox", { name: "Viewer" })).toBeChecked();
+  });
+
+  it("keeps the panel open with a toast when saving fails", async () => {
+    actions.setMemberRolesAction.mockResolvedValue(fail("Role tidak valid"));
+    renderPage();
+    const dialog = await openPerson("Budi", "Lihat detail");
+    await userEvent.click(await within(dialog).findByRole("checkbox", { name: "Viewer" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan akses" }));
+    expect(await screen.findByText("Role tidak valid")).toBeInTheDocument();
+    expect(within(dialog).getByRole("checkbox", { name: "Viewer" })).toBeChecked();
+  });
+
+  it("is read-only without org.role:assign", async () => {
+    renderPage([ADMIN_PERMISSIONS.memberManage]);
+    await screen.findByText("Siti");
+    expect(screen.queryByRole("button", { name: "Atur akses" })).not.toBeInTheDocument();
+    const dialog = await openPerson("Budi", "Lihat detail");
+    expect(within(dialog).getByText("Billing: Kasir")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Simpan akses" })).not.toBeInTheDocument();
+    expect(actions.listOrgRolesAction).not.toHaveBeenCalled();
+  });
+
+  it("restores the person panel from a deep link", async () => {
+    window.history.replaceState(null, "", "/?modal=person&target=u2");
+    renderPage();
+    expect(await screen.findByRole("dialog", { name: "Budi" })).toBeInTheDocument();
+  });
+
+  it("finds an existing member in the list from the add form", async () => {
+    actions.lookupMemberAction.mockResolvedValue(ok({ status: "member" }));
+    renderPage();
+    await screen.findByText("Budi");
+    await userEvent.click(screen.getByRole("button", { name: "Tambah orang" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByLabelText("Email"), "budi@x.id");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Lanjut" }));
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Lihat di daftar" }));
+    await dialogClosed();
+    expect(screen.getByRole("searchbox", { name: "Cari anggota", hidden: true })).toHaveValue(
+      "budi@x.id"
+    );
+    await waitFor(() =>
+      expect(actions.listMembersAction).toHaveBeenLastCalledWith(
+        { kind: "own" },
+        { page: 1, pageSize: 10, q: "budi@x.id" }
+      )
+    );
+  });
+
+  it("shows the temporary password once for a new account", async () => {
+    mockNewAccount();
+    renderPage();
+    await screen.findByText("Budi");
+    await addNewPerson();
+    expect(await screen.findByDisplayValue(PASSWORD)).toBeInTheDocument();
+    expect(screen.getByText("Simpan sekarang — tidak akan ditampilkan lagi.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Selesai" }));
+    await waitFor(() => expect(screen.queryByDisplayValue(PASSWORD)).not.toBeInTheDocument());
+    expect(document.body.textContent).not.toContain(PASSWORD);
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain(PASSWORD);
+  });
 
   it("pages through the list", async () => {
     actions.listMembersAction.mockResolvedValue(
@@ -209,40 +342,8 @@ describe("MembersPage", () => {
     expect(screen.getByRole("button", { name: "Aksi untuk Siti" })).toBeInTheDocument();
   });
 
-  it("creates a member and shows the generated password once, never caching it", async () => {
-    const created = { ...budi, userId: "u9", email: "baru@x.id", name: "Baru" };
-    actions.createMemberAction.mockResolvedValue(
-      ok({ member: created, temporaryPassword: PASSWORD })
-    );
-    const { container } = renderPage();
-    void container;
-    await screen.findByText("Budi");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah anggota" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Email"), "baru@x.id");
-    await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-
-    expect(await screen.findByDisplayValue(PASSWORD)).toBeInTheDocument();
-    expect(screen.getByText("Simpan sekarang — tidak akan ditampilkan lagi.")).toBeInTheDocument();
-    expect(actions.createMemberAction).toHaveBeenCalledWith(
-      { kind: "own" },
-      {
-        email: "baru@x.id",
-        username: "",
-        name: "Baru",
-      }
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: "Selesai" }));
-    await waitFor(() => expect(screen.queryByDisplayValue(PASSWORD)).not.toBeInTheDocument());
-    expect(document.body.textContent).not.toContain(PASSWORD);
-    expect(window.location.href).not.toContain(PASSWORD);
-    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain(PASSWORD);
-  });
-
   it("keeps the generated password out of every query and mutation cache entry", async () => {
-    actions.createMemberAction.mockResolvedValue(ok({ member: budi, temporaryPassword: PASSWORD }));
+    mockNewAccount();
     let client!: QueryClient;
     const { TestWrapper } = await import("@/test-utils/test-wrapper");
     const { useQueryClient } = await import("@tanstack/react-query");
@@ -254,7 +355,7 @@ describe("MembersPage", () => {
     render(
       <TestWrapper>
         <Grab />
-        <ActiveOrgProvider orgId="o1">
+        <ActiveOrgProvider orgId="o1" orgName="PT A">
           <CurrentUserProvider userId="u1">
             <MembersPage />
           </CurrentUserProvider>
@@ -262,11 +363,7 @@ describe("MembersPage", () => {
       </TestWrapper>
     );
     await screen.findByText("Budi");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah anggota" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Email"), "baru@x.id");
-    await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
+    await addNewPerson();
     await screen.findByDisplayValue(PASSWORD);
     expect(cacheContains(client, PASSWORD)).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Selesai" }));
@@ -285,8 +382,8 @@ describe("MembersPage", () => {
     renderPage();
     await screen.findByText("Budi");
 
-    await userEvent.click(screen.getByRole("button", { name: "Tambah anggota" }));
-    await waitFor(() => expect(window.location.search).toBe("?modal=create"));
+    await userEvent.click(screen.getByRole("button", { name: "Tambah orang" }));
+    await waitFor(() => expect(window.location.search).toBe("?modal=add"));
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Batal" })
     );
@@ -300,8 +397,8 @@ describe("MembersPage", () => {
       const back = vi.spyOn(window.history, "back");
       renderPage();
       await screen.findByText("Budi");
-      await userEvent.click(screen.getByRole("button", { name: "Tambah anggota" }));
-      await waitFor(() => expect(window.location.search).toBe("?modal=create"));
+      await userEvent.click(screen.getByRole("button", { name: "Tambah orang" }));
+      await waitFor(() => expect(window.location.search).toBe("?modal=add"));
       await userEvent.click(
         within(await screen.findByRole("dialog")).getByRole("button", { name })
       );
@@ -311,123 +408,23 @@ describe("MembersPage", () => {
     }
   );
 
-  it("opens add-existing from the URL", async () => {
-    renderPage();
-    await screen.findByText("Budi");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah anggota lama" }));
-    await waitFor(() => expect(window.location.search).toBe("?modal=existing"));
-    await userEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: "Batal" })
-    );
-    await waitFor(() => expect(window.location.search).toBe(""));
-  });
-
-  it("opens the roles modal from the URL with the member id as target", async () => {
-    renderPage();
-    await openMenu("Budi");
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Atur role" }));
-    await waitFor(() => expect(window.location.search).toBe("?modal=roles&target=u2"));
-    await userEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: "Batal" })
-    );
-    await waitFor(() => expect(window.location.search).toBe(""));
-  });
-
-  it("restores a form modal from a deep link", async () => {
-    window.history.replaceState(null, "", "/?modal=roles&target=u2");
-    renderPage();
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("Atur role Budi")).toBeInTheDocument();
-  });
-
   it("never puts the generated password in the URL", async () => {
-    actions.createMemberAction.mockResolvedValue(ok({ member: budi, temporaryPassword: PASSWORD }));
+    mockNewAccount();
     renderPage();
     await screen.findByText("Budi");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah anggota" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Email"), "baru@x.id");
-    await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
+    await addNewPerson();
     await screen.findByDisplayValue(PASSWORD);
     expect(window.location.search).toBe("");
     expect(window.location.href).not.toContain(PASSWORD);
-  });
-
-  it("toasts the BE message when creating fails", async () => {
-    actions.createMemberAction.mockResolvedValue(fail("Email sudah terdaftar"));
-    renderPage();
-    await screen.findByText("Budi");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah anggota" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Email"), "baru@x.id");
-    await userEvent.type(within(dialog).getByLabelText("Nama"), "Baru");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-    expect(await screen.findByText("Email sudah terdaftar")).toBeInTheDocument();
-    expect(screen.queryByText(/Simpan sekarang/)).not.toBeInTheDocument();
-  });
-
-  it("adds an existing member by email only", async () => {
-    actions.addExistingMemberAction.mockResolvedValue(ok(budi));
-    renderPage();
-    await screen.findByText("Budi");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah anggota lama" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Email"), "lama@x.id");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Tambah" }));
-    await waitFor(() =>
-      expect(actions.addExistingMemberAction).toHaveBeenCalledWith(
-        { kind: "own" },
-        { email: "lama@x.id" }
-      )
-    );
-    await dialogClosed();
-  });
-
-  it("toasts the BE message when adding an existing member fails", async () => {
-    actions.addExistingMemberAction.mockResolvedValue(fail("Pengguna tidak ditemukan"));
-    renderPage();
-    await screen.findByText("Budi");
-    await userEvent.click(screen.getByRole("button", { name: "Tambah anggota lama" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Email"), "lama@x.id");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Tambah" }));
-    expect(await screen.findByText("Pengguna tidak ditemukan")).toBeInTheDocument();
-  });
-
-  it("saves the selected role ids", async () => {
-    actions.setMemberRolesAction.mockResolvedValue(ok(budi));
-    renderPage();
-    await openMenu("Budi");
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Atur role" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: /Role/ }));
-    await userEvent.click(await screen.findByText("Billing · Admin"));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-    await waitFor(() =>
-      expect(actions.setMemberRolesAction).toHaveBeenCalledWith(
-        { kind: "own" },
-        "u2",
-        expect.arrayContaining(["r1", "r2"])
-      )
-    );
-  });
-
-  it("toasts the BE message when saving roles fails", async () => {
-    actions.setMemberRolesAction.mockResolvedValue(fail("Role tidak valid"));
-    renderPage();
-    await openMenu("Budi");
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Atur role" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
-    expect(await screen.findByText("Role tidak valid")).toBeInTheDocument();
   });
 
   it("asks for confirmation naming the member before removing", async () => {
     actions.removeMemberAction.mockResolvedValue(ok({ userId: "u2" }));
     renderPage();
     await openMenu("Budi");
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Keluarkan dari org" }));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Keluarkan dari organisasi" })
+    );
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/Budi/)).toBeInTheDocument();
     expect(actions.removeMemberAction).not.toHaveBeenCalled();
@@ -440,7 +437,9 @@ describe("MembersPage", () => {
   it("does not remove when the confirmation is cancelled", async () => {
     renderPage();
     await openMenu("Budi");
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Keluarkan dari org" }));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Keluarkan dari organisasi" })
+    );
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Batal" })
     );
@@ -451,7 +450,9 @@ describe("MembersPage", () => {
     actions.removeMemberAction.mockResolvedValue(fail("Tidak bisa mengeluarkan"));
     renderPage();
     await openMenu("Budi");
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Keluarkan dari org" }));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Keluarkan dari organisasi" })
+    );
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Keluarkan" })
     );
@@ -531,16 +532,16 @@ describe("MembersPage", () => {
     expect(await screen.findByText("Gagal reset")).toBeInTheDocument();
   });
 
-  it("clears a roles deep link whose target is not on the loaded page", async () => {
-    window.history.replaceState(null, "", "/?modal=roles&target=ghost");
+  it("clears a person deep link whose target is not on the loaded page", async () => {
+    window.history.replaceState(null, "", "/?modal=person&target=ghost");
     renderPage();
     await screen.findByText("Budi");
     await waitFor(() => expect(window.location.search).toBe(""));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("never opens the roles modal for the signed-in user's own id, and clears it", async () => {
-    window.history.replaceState(null, "", "/?modal=roles&target=u1");
+  it("never opens the person panel for the signed-in user's own id, and clears it", async () => {
+    window.history.replaceState(null, "", "/?modal=person&target=u1");
     renderPage();
     await screen.findByText("Budi");
     await waitFor(() => expect(window.location.search).toBe(""));
@@ -553,7 +554,10 @@ describe("MembersPage", () => {
     expect(screen.queryByRole("button", { name: "Aksi untuk Budi" })).not.toBeInTheDocument();
     await openMenu("Siti");
     expect(await screen.findByRole("menuitem", { name: "Aktifkan" })).toBeInTheDocument();
-    for (const name of ["Atur role", "Reset password", "Nonaktifkan", "Keluarkan dari org"]) {
+    expect(
+      screen.queryByRole("button", { name: /Lihat detail|Atur akses/ })
+    ).not.toBeInTheDocument();
+    for (const name of ["Reset password", "Nonaktifkan", "Keluarkan dari organisasi"]) {
       expect(screen.queryByRole("menuitem", { name })).not.toBeInTheDocument();
     }
   });
@@ -564,6 +568,6 @@ describe("MembersPage", () => {
     await userEvent.click(await screen.findByText("Budi"));
     expect(screen.getByText("Anda")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Aksi untuk Budi" }));
-    expect(await screen.findByRole("menuitem", { name: "Atur role" })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: "Reset password" })).toBeInTheDocument();
   });
 });

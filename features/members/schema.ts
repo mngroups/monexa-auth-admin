@@ -55,18 +55,3 @@ export type AddMemberValues = z.infer<typeof addMemberSchema>;
 export type Member = z.infer<typeof memberSchema>;
 export type MembersPage = z.infer<typeof membersPageSchema>;
 export type OrgRole = z.infer<typeof orgRoleSchema>;
-
-export const createMemberSchema = z.object({
-  email: z.string().min(1, "Email wajib diisi").email("Email tidak valid"),
-  username: z.string(),
-  name: z.string().min(1, "Nama wajib diisi"),
-});
-export type CreateMemberValues = z.infer<typeof createMemberSchema>;
-
-export const existingMemberSchema = z.object({
-  email: z.string().min(1, "Email wajib diisi").email("Email tidak valid"),
-});
-export type ExistingMemberValues = z.infer<typeof existingMemberSchema>;
-
-export const memberRolesSchema = z.object({ roleIds: z.array(z.string()) });
-export type MemberRolesValues = z.infer<typeof memberRolesSchema>;
