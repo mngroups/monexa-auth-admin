@@ -24,6 +24,9 @@ const nextConfig = {
   deploymentId: process.env.NEXT_DEPLOYMENT_ID,
   // @mono/* ship plain ESM and need no transpiling.
   typescript: { ignoreBuildErrors: skipBuildChecks },
+  // Image uploads go through Server Actions, whose body Next caps at 1 MB by default: the
+  // app preview image may be 1.5 MB (APP_IMAGE_LIMITS), plus the multipart envelope.
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
