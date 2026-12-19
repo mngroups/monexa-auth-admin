@@ -57,7 +57,7 @@ Shared UI, hooks and helpers are **not** in this repo: they come from `@mono/ui`
 
 - `app/(auth)/` — unauthenticated pages.
 - `app/(protected)/` — the group's `layout.tsx` mounts `<AppShell>`, `<ProtectedPage>` and the permission route gate once. Pages stay **thin shells** that mount the feature's page component.
-- `proxy.ts` only does cheap cookie work: `/` → `/login` when signed out, `/login` → `/` when signed in, and sets the `x-pathname` header the protected layout uses for gating. `/auth/start` and `/auth/callback` must stay reachable both signed in and signed out — never add a redirect rule that catches them.
+- `proxy.ts` refreshes the session (`refreshInProxy` from `@mono/auth/proxy`) before any render, since Server Components can't write cookies; `/auth/` and `/logout` never refresh. A rejected refresh (usually a logout in another app of the SSO session) is answered by `expiredSessionResponse`: a page load goes to `/login?next=…`, a client-router fetch gets an empty 204 (the router reloads the page), and a Server Action runs on so its `apiClient` ends the session. Never answer it with a bare redirect: the router follows it with `fetch` into the cross-origin SSO hop and the click looks stuck. Then the cheap cookie work: `/` → `/login` when signed out, `/login` → `/` when signed in, and sets the `x-pathname` header the protected layout uses for gating. `/auth/start` and `/auth/callback` must stay reachable both signed in and signed out — never add a redirect rule that catches them.
 
 ### Auth modes and routes
 
